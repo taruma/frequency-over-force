@@ -1,2 +1,114 @@
-# frequency-over-force
+# Frequency Over Force — Interactive 3D Playback Observatory
 
+A single-film, interactive 3D playback observatory for ***Frequency Over Force***
+(YouTube `9yeuOPMfxPY`, `68.5s`). Three perspectives run in lockstep on **one** clock:
+
+- **The film** — a persistent YouTube DOM viewport that is never unmounted.
+- **The script & cues** — the Auteur Script `v0.4.0` reader plus a multi-track cue timeline.
+- **The 3D stage** — a stateless lecture-hall diorama with scripted, free-orbit and Stage Cam POV cameras.
+
+Pausing is the point: the paused state becomes an inspection playground where the 3D stage,
+the cue timeline and the script all cross-link.
+
+---
+
+## Running it
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run compile    # rebuild src/generated/fofDataset.json from data/source
+npm run typecheck  # tsc --noEmit  (npm run typecheck:build runs tsc -b)
+npm run lint       # oxlint
+npm test           # vitest run
+npm run build      # compile + typecheck + vite build
+```
+
+Append `?clock=procedural` to the URL to run on the procedural clock (offline / headless
+verification). The YouTube embed mounts only when the YouTube clock is used.
+
+## Keyboard shortcuts
+
+| Key | Action |
+| :-- | :-- |
+| `Space` | Play / pause (restarts from `0.0s` at the end) |
+| `[` / `]` | Frame step ∓1/30s (pauses playback) |
+| `←` / `→` | Seek ∓1s (`Shift` for ∓5s) |
+| `1` / `2` / `3` | Scripted Observer / Free Orbit / Stage Cam POV |
+| `V` | Cycle the film layout: Dock → Float → Hide |
+| `H` | Toggle the stage HUD |
+
+All single-key shortcuts are ignored while typing in an `<input>`, `<textarea>`,
+`<select>` or contenteditable node, and when Ctrl/Alt/Meta is held.
+
+## Architecture
+
+```
+src/
+  core/                 pure, zero React/DOM/browser imports (unit-tested)
+    stage/              StageFlow core: score parser + computeStageFrame(t, score)
+    script/             ScriptFlow v0.4.0 parser (Macro-Block / Macro-State / Sub-State)
+    dataset/            compiled cross-linked dataset + cue binding
+    cues/               active-cue resolution + Sub-State segmentation
+    crosslink/          entity <-> cue <-> Sub-State <-> shot lookups + telemetry
+  media/                MediaClockDriver: YouTube + procedural drivers, pure clock math
+  hooks/                useMediaClock, useStageFrameLoop, usePlayheadLoop, useKeyboardShortcuts
+  stage/                React Three Fiber diorama (trimmed port)
+  ui/                   YouTube viewport, script reader, cue timeline, inspector
+  generated/            fofDataset.json — emitted by `npm run compile`
+data/source/            the three vendored source assets
+```
+
+### One clock, two tiers
+
+- `MediaClockDriver` is the only time source. `useMediaClock` creates the driver **once**;
+  UI state (camera mode, panel layout, selection) never recreates it, so the YouTube iframe
+  is never remounted and audio/clock continuity survives every transition.
+- **Tier 1 (60fps, imperative):** `useStageFrameLoop` mutates `frameRef` inside the R3F
+  `useFrame` tick; the stage rigs and the timeline playhead mutate Three.js objects and DOM
+  transforms directly. No React state is touched per frame and the hot path allocates nothing
+  (enforced by `tests/zero-churn.test.ts`).
+- **Tier 2 (~10Hz, React):** a throttled snapshot (`95ms`) drives the HUD, active cues,
+  active Sub-States and the script reader, firing immediately on shot cuts, entity-cue
+  boundaries, pause and manual seeks.
+- `frameloop` is `always` while playing and `demand` while paused; idle paused GPU work is
+  zero (verified: `0` WebGL draw calls over 1.2s).
+
+### Data pipeline
+
+`data/source/` holds the three vendored assets (ScriptFlow script library, SceneFlow cue
+file, StageFlow YAML score). `npm run compile` parses and cross-links them into one
+pre-sorted dataset and **fails the build** if any of the 108 cues cannot bind. The compiled
+dataset embeds the normalized score, so no YAML is parsed at runtime.
+
+Binding algorithm (`SPEC.md` §3.2): split cues by the legacy `PART II` offset (`6052`), then
+walk each part with a monotonic cursor and take the first occurrence of `selectedText` — this
+resolves the 12 cues whose text repeats because Part I and Part II reuse identical camera
+language. All 108 cues bind with zero fallbacks and zero cross-boundary spans.
+
+## Relationship to the sibling repositories
+
+The three reference repos were inspected **read-only** (`git status` clean in all three).
+
+| Repo | What was taken | What was skipped |
+| :-- | :-- | :-- |
+| **StageFlow** (`stageplay`) | `src/core` 18-module closure (score parser, frame engine, entity/camera/DoF evaluators, `schema/scoreSchemaTypes`) ported verbatim; `src/stage` components adapted and trimmed | YAML editor, IndexedDB persistence, exporters, score catalog/history, GLB skins, labels/LOD, minimap, camera presets, DoF bokeh, rig mount/tether |
+| **SceneFlow** (`Screenplay-Sync`) | cue semantics (inclusive windows, per-type lead/lag settings) re-implemented in `src/core/cues` | raw cue/script modals, cue editor, alignment tooling, legacy `[[STAGING]]` parser |
+| **ScriptFlow** (`ScriptFlow`) | `types.ts` + `parser.ts` ported verbatim | undo/redo, serializer/patch engine, linter, AI services, script library |
+
+## Phase gates
+
+All five phases in [`BUILD_PHASES.md`](BUILD_PHASES.md) are complete and ticked with measured
+results: `tsc` 0 errors, `oxlint` 0 errors, `vitest` all green, `vite build` clean.
+
+## Known limitations
+
+- **YouTube playback is unverified in the in-app browser.** The embed mounts, reports ready and
+  persists across every layout and camera-mode change, but the video does not start there — even
+  with a direct click inside the iframe. Re-check in a normal desktop browser.
+- The stage layer is deliberately trimmed: no entity labels, trails, DoF bokeh, camera presets or
+  rig mount/tether. All entities are always visible and the theme is fixed dark.
+- The SceneFlow lead/lag decision (`SPEC.md` §5.3 item 4) is still open: the dataset stores raw
+  `startTime`/`endTime` **plus** the verbatim `settings` block, and nothing applies offsets yet.
+- The film is `68.5s` while YouTube reports a `69s` container; seeks clamp to `68.5` and playback
+  pauses at the score ceiling.
