@@ -9,8 +9,12 @@
 import type { AppThemeCategory } from '../core/stage/types';
 
 export interface DioramaThemeColors {
+  /** Backdrop behind the transparent canvas: the diorama's own, dimmed tone. */
   bg: string;
+  /** Fog colour: geometry fades into the backdrop, so it must match `bg`. */
   fog: string;
+  /** One dot of the backdrop's dot grid, as a CSS colour. */
+  dot: string;
   gridCell: string;
   gridSection: string;
   borderLine: string;
@@ -35,6 +39,7 @@ export function getDioramaThemeColors(
     return {
       bg: '#f3efe6',
       fog: '#f3efe6',
+      dot: 'rgba(28, 25, 23, 0.12)',
       gridCell: '#e4dccb',
       gridSection: '#cfc4af',
       borderLine: '#9e8c75',
@@ -51,6 +56,7 @@ export function getDioramaThemeColors(
     return {
       bg: '#0c0a09',
       fog: '#0c0a09',
+      dot: 'rgba(255, 255, 255, 0.12)',
       gridCell: '#1c1917',
       gridSection: '#2c2825',
       borderLine: '#38bdf8',
@@ -63,17 +69,21 @@ export function getDioramaThemeColors(
     };
   }
 
-  // Light (Warm Stone baseline default)
+  // Light (Warm Stone baseline default). The backdrop is a step dimmer than the app
+  // background (#f5f5f4): enough for the HUD windows to read as cards on a canvas, far from dark.
   return {
-    bg: '#f5f5f4',
-    fog: '#f5f5f4',
-    gridCell: '#e1dedb',
+    bg: '#e9e7e5',
+    fog: '#e9e7e5',
+    dot: 'rgba(28, 25, 23, 0.13)',
+    // A touch darker than on the old white floor, so the minor grid survives the dimmed backdrop.
+    gridCell: '#d8d5d1',
     gridSection: '#cbc6c1',
     borderLine: '#78716c',
     axisLine: '#a8a29e',
     ringColor: '#78716c',
     floorColor: '#ffffff',
-    floorOpacity: 0.95,
+    // A soft pool under the stage, not a sheet: the dot grid stays visible through and around it.
+    floorOpacity: 0.55,
     borderOpacity: 0.65,
     selectionRing: '#d97706',
   };

@@ -18,8 +18,8 @@ export const STAGE_LOOK_LABELS: Readonly<Record<StageLook, string>> = {
 };
 
 /**
- * Fog depth of the textured look. Its colour, like the canvas background, comes from
- * the light diorama theme so the hall sits on the app's Warm Stone backdrop.
+ * Fog depth of the textured look. Its colour comes from the light diorama theme, so the hall
+ * fades into the same tone as the dimmed dot-grid backdrop behind the transparent canvas.
  */
 export const TEXTURED_LOOK_FOG_NEAR = 26;
 export const TEXTURED_LOOK_FOG_FAR = 92;

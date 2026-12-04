@@ -29,6 +29,7 @@ import { BlueprintStageScene } from './BlueprintStageScene';
 import { ObserverCameraRig } from './ObserverCameraRig';
 import { StageCameraRig } from './StageCameraRig';
 import { HoverRing, SelectionRing } from './SelectionRing';
+import { buildDioramaBackdropStyle } from './dioramaBackdrop';
 import { getDioramaThemeColors } from './dioramaTheme';
 import { getHoverTarget, setHoverTarget, subscribeHover } from './hoverChannel';
 import { isObserverOrbitEnabled } from './observerOrbit';
@@ -147,11 +148,15 @@ const CanvasDemandInvalidator: React.FC<{
 
 export function resolveDioramaGlOptions(): {
   antialias: true;
+  alpha: true;
   powerPreference: 'high-performance';
   preserveDrawingBuffer: boolean;
 } {
   return {
     antialias: true,
+    // The canvas must stay transparent: the diorama's dimmed dot-grid backdrop is the page
+    // behind it, and the scene paints no background of its own.
+    alpha: true,
     powerPreference: 'high-performance',
     preserveDrawingBuffer: false,
   };
@@ -176,6 +181,7 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
   figureLook,
 }) => {
   const themeColors = useMemo(() => getDioramaThemeColors(), []);
+  const backdropStyle = useMemo(() => buildDioramaBackdropStyle(themeColors), [themeColors]);
   const glConfig = useMemo(() => resolveDioramaGlOptions(), []);
   const dpr = useMemo<[number, number]>(() => [1, 1.5], []);
   const isTextured = look === 'textured';
@@ -317,6 +323,8 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
         height: '100%',
         overflow: 'hidden',
         userSelect: 'none',
+        // The diorama's backdrop: a dimmed tone with a dot grid, behind the transparent canvas.
+        ...backdropStyle,
       }}
     >
       <Canvas
@@ -331,8 +339,8 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
         }}
         onPointerMissed={handlePointerMissed}
       >
-        {/* Every look sits on the app's light theme; the looks only differ in fog depth. */}
-        <color attach="background" args={[themeColors.bg]} />
+        {/* No scene background: the canvas stays transparent so the backdrop shows through.
+            Geometry fades into the same tone through the fog; the looks only differ in fog depth. */}
         <fog
           attach="fog"
           args={[

@@ -15,6 +15,38 @@ import * as THREE from 'three';
 import type { StageFloorMode } from '../core/stage/types';
 import { getDioramaThemeColors } from './dioramaTheme';
 
+/**
+ * The floor plane is 2.4x the stage, so these shares of its radius keep the whole stage
+ * footprint lifted and let the floor dissolve into the backdrop beyond it.
+ */
+const FLOOR_FADE_START = 0.42;
+const FLOOR_FADE_END = 0.8;
+
+/**
+ * Radial alpha falloff for the floor: a soft pool under the stage instead of a sheet with a
+ * hard edge, so the dimmed dot-grid backdrop shows around and through it.
+ */
+function createFloorFadeTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const half = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const gradient = ctx.createRadialGradient(half, half, 0, half, half, half * FLOOR_FADE_END);
+    gradient.addColorStop(0, '#ffffff');
+    gradient.addColorStop(FLOOR_FADE_START / FLOOR_FADE_END, '#ffffff');
+    gradient.addColorStop(1, '#000000');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, size, size);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  // An alpha map reads its green channel as coverage, so it must not be colour-managed.
+  texture.colorSpace = THREE.NoColorSpace;
+  return texture;
+}
+
 export interface BlueprintFloorGridProps {
   width: number;
   depth: number;
@@ -81,17 +113,20 @@ export const BlueprintFloorGrid: React.FC<BlueprintFloorGridProps> = React.memo(
     []
   );
 
+  const floorFade = useMemo(() => createFloorFadeTexture(), []);
+
   useEffect(() => {
     return () => {
       ringGeom.dispose();
+      floorFade.dispose();
     };
-  }, [ringGeom]);
+  }, [ringGeom, floorFade]);
 
   if (floorMode === 'off') return null;
 
   return (
     <group>
-      {/* Subtle matte ground floor to anchor shadows/grids (hidden in 'grid' mode to inspect -Y geometry) */}
+      {/* Soft floor pool that anchors the stage and its grid (hidden in 'grid' mode to inspect -Y geometry) */}
       {floorMode === 'solid' && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]}>
           <planeGeometry args={[width * 2.4, depth * 2.4]} />
@@ -99,6 +134,7 @@ export const BlueprintFloorGrid: React.FC<BlueprintFloorGridProps> = React.memo(
             color={themeColors.floorColor}
             transparent
             opacity={themeColors.floorOpacity}
+            alphaMap={floorFade}
           />
         </mesh>
       )}

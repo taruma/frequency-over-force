@@ -116,8 +116,10 @@ The **Settings** popover is the single place for everything that is not a camera
   **Textured** figures painted in code like the set (Mark in a navy shirt with rolled sleeves and
   grey trousers, Robert in a maroon sweater with glasses). Floor marks stay blueprint in every
   combination, both choices are remembered across reloads, and blocking, cameras and the clock are
-  untouched. Both looks sit on the app's light backdrop. No image files are shipped: every surface
-  is painted at runtime from fixed seeds.
+  untouched. Both looks sit on the diorama's own backdrop: a slightly dimmed tone with a dot grid,
+  painted by the page behind the transparent canvas, so the HUD windows read as cards on a canvas.
+  The blueprint floor is a soft pool that dissolves into it. No image files are shipped: every
+  surface is painted at runtime from fixed seeds.
 - **Footer** — the clock status (`youtube · playing`, active cue and Sub-State counts) and
   `Reset HUD`.
 
