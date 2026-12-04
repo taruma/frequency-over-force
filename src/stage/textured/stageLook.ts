@@ -1,6 +1,6 @@
 /**
- * Stage look selection for the 3D stage: the blueprint diorama (default) or the
- * procedurally textured lecture-hall set.
+ * Look selection for the 3D stage: the blueprint diorama (default) or the
+ * procedurally textured lecture-hall set, and the same choice for the figures.
  *
  * Pure module: no React, DOM or three imports, so it is unit-testable in node.
  */
@@ -35,10 +35,34 @@ export function toggleStageLook(current: StageLook): StageLook {
   return current === 'blueprint' ? 'textured' : 'blueprint';
 }
 
+/** How the characters are drawn: blueprint mannequins or textured figures. */
+export type FigureLook = 'blueprint' | 'textured';
+
+export const FIGURE_LOOKS: readonly FigureLook[] = ['blueprint', 'textured'];
+
+export const DEFAULT_FIGURE_LOOK: FigureLook = 'blueprint';
+
+export const FIGURE_LOOK_LABELS: Readonly<Record<FigureLook, string>> = {
+  blueprint: 'Blueprint',
+  textured: 'Textured',
+};
+
+export function isFigureLook(value: unknown): value is FigureLook {
+  return value === 'blueprint' || value === 'textured';
+}
+
+/** Falls back to the blueprint mannequins for anything unrecognised. */
+export function resolveFigureLook(value: unknown): FigureLook {
+  return isFigureLook(value) ? value : DEFAULT_FIGURE_LOOK;
+}
+
+export function toggleFigureLook(current: FigureLook): FigureLook {
+  return current === 'blueprint' ? 'textured' : 'blueprint';
+}
+
 /**
- * Score props the textured look re-renders with film-matched materials.
- * Characters, floor spike marks and any other prop keep the blueprint renderer,
- * so blocking figures and their facing cues stay readable in both looks.
+ * Score props the textured look re-renders with film-matched materials. Floor
+ * spike marks and any other prop keep the blueprint renderer.
  */
 export const TEXTURED_PROP_IDS: readonly string[] = [
   'stage_riser',
@@ -51,4 +75,11 @@ export const TEXTURED_PROP_IDS: readonly string[] = [
 
 export function isTexturedPropEntity(entityId: string): boolean {
   return TEXTURED_PROP_IDS.includes(entityId);
+}
+
+/** Score characters the figure look re-renders as textured figures. */
+export const TEXTURED_FIGURE_IDS: readonly string[] = ['mark', 'robert'];
+
+export function isTexturedFigureEntity(entityId: string): boolean {
+  return TEXTURED_FIGURE_IDS.includes(entityId);
 }

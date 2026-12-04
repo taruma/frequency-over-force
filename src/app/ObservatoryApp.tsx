@@ -18,7 +18,14 @@ import { describeYouTubeError } from '../media/youtubeMediaDriver';
 import type { MediaPlayerError } from '../media/mediaTypes';
 import { useStageFrameLoop } from '../hooks/useStageFrameLoop';
 import { DioramaCanvas } from '../stage/DioramaCanvas';
-import { STAGE_LOOK_LABELS, toggleStageLook, type StageLook } from '../stage/textured/stageLook';
+import {
+  FIGURE_LOOK_LABELS,
+  STAGE_LOOK_LABELS,
+  toggleFigureLook,
+  toggleStageLook,
+  type FigureLook,
+  type StageLook,
+} from '../stage/textured/stageLook';
 import { ActiveCueInspector } from '../ui/ActiveCueInspector';
 import { CueTimeline } from '../ui/CueTimeline';
 import { FilmPanel } from '../ui/FilmPanel';
@@ -50,7 +57,12 @@ import {
 import { CameraIcon, EyeIcon, EyeOffIcon, FilmIcon, OrbitIcon, RouteIcon } from '../ui/icons';
 import { ScriptNowPanel } from '../ui/ScriptNowPanel';
 import { ScriptReader } from '../ui/ScriptReader';
-import { loadStageLook, saveStageLook } from '../ui/stageLookStorage';
+import {
+  loadFigureLook,
+  loadStageLook,
+  saveFigureLook,
+  saveStageLook,
+} from '../ui/stageLookStorage';
 import { UI_TOKENS } from '../ui/tokens';
 import { TransportBar } from '../ui/TransportBar';
 import { useHudAutoHide } from '../ui/useHudAutoHide';
@@ -128,6 +140,15 @@ export function ObservatoryApp() {
     setStageLook((prev) => {
       const next = toggleStageLook(prev);
       saveStageLook(next);
+      return next;
+    });
+  }, []);
+  // Characters: blueprint mannequins (default) or the procedurally textured figures.
+  const [figureLook, setFigureLook] = useState<FigureLook>(() => loadFigureLook());
+  const toggleFigures = useCallback(() => {
+    setFigureLook((prev) => {
+      const next = toggleFigureLook(prev);
+      saveFigureLook(next);
       return next;
     });
   }, []);
@@ -396,6 +417,16 @@ export function ObservatoryApp() {
 
           <button
             type="button"
+            onClick={toggleFigures}
+            aria-pressed={figureLook === 'textured'}
+            title="Switch the characters between the blueprint mannequins and the textured figures"
+            className={UI_TOKENS.button.miniPill + ' hidden md:inline-flex'}
+          >
+            Figures: {FIGURE_LOOK_LABELS[figureLook]}
+          </button>
+
+          <button
+            type="button"
             onClick={handleResetLayout}
             title="Reset HUD panel positions and visibility"
             className={UI_TOKENS.button.miniPill + ' hidden md:inline-flex'}
@@ -451,6 +482,7 @@ export function ObservatoryApp() {
             selectedEntityId={selectedEntityId}
             focusRequest={focusRequest}
             look={stageLook}
+            figureLook={figureLook}
           />
         </div>
 

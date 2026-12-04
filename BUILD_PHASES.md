@@ -137,27 +137,28 @@ Execute this project phase-by-phase. **Do not start Phase $N+1$ until every auto
 ### Deliverables
 - `src/stage/textured/`:
   - `stageLook.ts` / `seededRandom.ts` — pure look selection and seeded, tileable noise (unit-tested).
-  - `proceduralTextures.ts` — canvas-painted walnut, wall panels with a baked normal map, parquet, stage deck, plaster, ceiling, three chalkboards, paper, clock face, leaded glass, light pane and contact shadow, cached for the session.
+  - `proceduralTextures.ts` — canvas-painted walnut, wall panels with a baked normal map, parquet, stage deck, plaster, ceiling, three chalkboards, paper, clock face, leaded glass, light pane, contact shadow and the figures' cloth weave, cached for the session.
   - `boxBatch.ts` — merged world-UV boxes plus inward-facing planes, with per-face fit UVs and a grain axis so wood runs along each member.
   - `partBuilder.ts` — merges boxes, lathes and extrusions into one mesh per material.
   - `texturedMaterials.ts` / `texturedPropParts.ts` — film-matched materials and prop geometry (`stage_riser`, `chalkboard`, `desk`, `papers`, `lamp`, `metronome`).
   - `TexturedEntity.tsx` — textured prop renderer mirroring `DirectionalMannequin`'s imperative 60fps contract.
+  - `figureMaterials.ts` / `figureParts.ts` / `TexturedFigure.tsx` — film-matched costumes and clothed figure geometry for `mark` and `robert`, and the figure renderer (same imperative contract, facing arrow kept).
   - `TexturedStageSet.tsx` / `TexturedEnvironment.tsx` — static architecture and offline IBL from three's bundled `RoomEnvironment`.
-- Header toggle `Stage: Blueprint / Textured` in `src/app/ObservatoryApp.tsx`, persisted by `src/ui/stageLookStorage.ts`.
+- Header toggles `Stage: Blueprint / Textured` and `Figures: Blueprint / Textured` in `src/app/ObservatoryApp.tsx`, persisted independently by `src/ui/stageLookStorage.ts`.
 - `_dropbox/` (23.9 MB reference footage + 15 first frames) added to `.gitignore`; no image assets are shipped.
 
 ### Design Notes
 - **Dollhouse shell:** walls, ceiling and floor are inward-facing planes, so the observer camera (~11m up, outside the walls) looks into the room from any side while Stage Cam POV still sees a closed hall. The suspended light is a solid tray drawn only for cameras beneath it.
-- **Characters unchanged:** `mark`, `robert` and the four spike marks keep the blueprint renderer in both looks; only score props change appearance.
+- **Characters have their own look:** `mark` and `robert` switch between the blueprint mannequin and a textured figure independently of the stage look; the four spike marks always stay blueprint.
 - **Stage POV sight line:** the score's stage camera sits low at the back of the house, so the benches are backless and there is no audience rail; the deck and its oak nosing are carried to the side walls by set-dressing wings.
-- **Budget:** static geometry is merged per material (14 set meshes plus 3 for the light, at most 8 per prop); no shadow maps; textures are painted once from fixed seeds.
+- **Budget:** static geometry is merged per material (14 set meshes plus 3 for the light, at most 8 per prop, at most 9 per figure); no shadow maps; textures are painted once from fixed seeds.
 
 ### Phase 6 Gate Checks (Must Pass)
 - [x] **Build & Static Checks:** `tsc --noEmit` 0 errors, `oxlint src scripts tests` 0 errors, `vitest run` all green, `npm run build` clean.
-  - *Result:* `19` test files / `157` tests pass; build clean (`718` modules).
-- [x] **Look & Texture Determinism Tests (Vitest):** `tests/stage-look.test.ts` pins the default look, unknown-value fallback, toggling, that the textured prop list matches every `prop` entity in the score (characters and marks excluded), seeded-random determinism and exact noise tiling.
+  - *Result:* `19` test files / `161` tests pass; build clean (`721` modules).
+- [x] **Look & Texture Determinism Tests (Vitest):** `tests/stage-look.test.ts` pins both looks (stage and figures): their defaults, unknown-value fallback, toggling, that the textured prop list matches every `prop` entity in the score (characters and marks excluded) and the figure list every `character`, seeded-random determinism and exact noise tiling.
 - [x] **60fps Zero-Churn Audit:** the existing `tests/zero-churn.test.ts` now also audits `src/stage/textured/**`; `0` violations.
-- [x] **Interaction Contract Preserved (Browser, procedural clock):** clicking the textured desk selects it and opens its telemetry; the look toggles both ways; characters and floor marks stay blueprint.
-- [x] **Pause-to-Demand Preserved (Browser):** `0` WebGL draw calls over 1.2s while paused and idle in the textured look; `3,744` draws over 1.5s while playing (blueprint baseline `3,747/s`).
+- [x] **Interaction Contract Preserved (Browser):** clicking the textured desk selects it and opens its telemetry; the stage and figure looks toggle both ways and independently, and each is remembered across reloads; clicking a textured figure selects it and opens its telemetry; the floor marks stay blueprint.
+- [x] **Pause-to-Demand Preserved (Browser, procedural clock):** `0` WebGL draw calls over 1.2s while paused and idle with either figure look; over 2s of playback from the top, the scripted view draws `81.2` calls per frame (blueprint stage, mannequins), `85.2` (blueprint stage, textured figures), `93.2` (textured stage, mannequins) and `97.2` (textured stage, textured figures).
 - [x] **No Network Assets:** image-based lighting comes from three's bundled `RoomEnvironment`; every surface is painted at runtime.
   - *Not verified:* YouTube playback (unchanged from Phases 2 and 5).

@@ -60,8 +60,13 @@ The header's **Stage** button switches the 3D stage between the **Blueprint** di
 mannequins over the metric floor grid) and the **Textured** look — a procedurally painted lecture
 hall (walnut panelling, three chalkboards, desk, banker's lamp, metronome, a stage with an oak nosing, backless benches, a panelled door and a suspended light)
 built from the score's own dimensions. No image files are shipped: every surface is painted at
-runtime from fixed seeds. Characters and floor marks stay blueprint in both looks, the choice is
-remembered across reloads, and blocking, cameras and the clock are untouched.
+runtime from fixed seeds.
+
+The **Figures** button beside it does the same for the two characters, independently of the stage:
+**Blueprint** mannequins, or **Textured** figures painted in code like the set (Mark in a navy shirt
+with rolled sleeves and grey trousers, Robert in a maroon sweater with glasses). Floor marks stay
+blueprint in every combination, both choices are remembered across reloads, and blocking, cameras
+and the clock are untouched.
 
 The reference film window's header carries a **view toggle** (`Stage POV` / `Scripted`, switching
 between the stage camera and the scripted camera), **Replay** (back to the start, then play) and

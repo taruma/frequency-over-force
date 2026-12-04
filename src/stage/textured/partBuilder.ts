@@ -4,9 +4,9 @@ import { BoxBatch } from './boxBatch';
 import type { TexturedMaterialKey } from './texturedMaterials';
 
 /** One mesh of a textured prop or of the set: geometry plus the surface it uses. */
-export interface PropPart {
+export interface PropPart<K extends string = TexturedMaterialKey> {
   geometry: THREE.BufferGeometry;
-  material: TexturedMaterialKey;
+  material: K;
 }
 
 /**
@@ -57,10 +57,10 @@ export function scaleGeometryUv(
  * from boxes (`boxes`) or from any three geometry (`add`); the returned
  * geometry can still be rotated or moved before `build()` merges it.
  */
-export class PartBuilder {
-  private readonly groups = new Map<TexturedMaterialKey, THREE.BufferGeometry[]>();
+export class PartBuilder<K extends string = TexturedMaterialKey> {
+  private readonly groups = new Map<K, THREE.BufferGeometry[]>();
 
-  add(material: TexturedMaterialKey, geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  add(material: K, geometry: THREE.BufferGeometry): THREE.BufferGeometry {
     const normalized = normalizeGeometry(geometry);
     const list = this.groups.get(material);
     if (list) list.push(normalized);
@@ -69,7 +69,7 @@ export class PartBuilder {
   }
 
   boxes(
-    material: TexturedMaterialKey,
+    material: K,
     build: (batch: BoxBatch) => void,
   ): THREE.BufferGeometry {
     const batch = new BoxBatch();
@@ -77,8 +77,8 @@ export class PartBuilder {
     return this.add(material, batch.build());
   }
 
-  build(): PropPart[] {
-    const parts: PropPart[] = [];
+  build(): PropPart<K>[] {
+    const parts: PropPart<K>[] = [];
     for (const [material, list] of this.groups) {
       const merged = list.length === 1 ? list[0] : mergeGeometries(list, false);
       if (!merged) throw new Error('Could not merge the parts for surface ' + material);

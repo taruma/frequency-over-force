@@ -8,8 +8,8 @@
  *   - Label display mode and theme category props removed (fixed light theme, no labels).
  *
  * The `look` prop switches between the blueprint diorama and the procedurally
- * textured lecture-hall set. Characters and floor marks keep the blueprint
- * renderer in both looks; only the score's props change appearance.
+ * textured lecture-hall set, and `figureLook` does the same for the characters.
+ * Floor marks keep the blueprint renderer in every combination.
  */
 
 import React from 'react';
@@ -23,8 +23,14 @@ import {
 } from '../core/stage/stageDisplayOptions';
 import { BlueprintFloorGrid } from './BlueprintFloorGrid';
 import { DirectionalMannequin } from './DirectionalMannequin';
-import { isTexturedPropEntity, type StageLook } from './textured/stageLook';
+import {
+  isTexturedFigureEntity,
+  isTexturedPropEntity,
+  type FigureLook,
+  type StageLook,
+} from './textured/stageLook';
 import { TexturedEntity } from './textured/TexturedEntity';
+import { TexturedFigure } from './textured/TexturedFigure';
 import { TexturedEnvironment } from './textured/TexturedEnvironment';
 import { TexturedStageSet } from './textured/TexturedStageSet';
 
@@ -34,6 +40,7 @@ export interface BlueprintStageSceneProps {
   uiFrame: StageFrame;
   onSelectEntity?: (entityId: string) => void;
   look?: StageLook;
+  figureLook?: FigureLook;
 }
 
 export const BlueprintStageScene: React.FC<BlueprintStageSceneProps> = ({
@@ -42,9 +49,11 @@ export const BlueprintStageScene: React.FC<BlueprintStageSceneProps> = ({
   uiFrame,
   onSelectEntity,
   look = 'blueprint',
+  figureLook = 'blueprint',
 }) => {
   const stageDisplay = DEFAULT_STAGE_DISPLAY_OPTIONS;
   const isTextured = look === 'textured';
+  const isFigureTextured = figureLook === 'textured';
   const visibleEntities = uiFrame.entitiesList.filter((ent) =>
     isEntityVisuallyVisible(ent.def, stageDisplay)
   );
@@ -78,18 +87,38 @@ export const BlueprintStageScene: React.FC<BlueprintStageSceneProps> = ({
         </>
       )}
 
-      {/* Directional Character Mannequins, Floor Marks & Stage Props */}
-      {visibleEntities.map((entityState) =>
-        isTextured && isTexturedPropEntity(entityState.id) ? (
-          <TexturedEntity
-            key={entityState.id}
-            entityId={entityState.id}
-            initialState={entityState}
-            frameRef={frameRef}
-            uiFrame={uiFrame}
-            onSelect={onSelectEntity}
-          />
-        ) : (
+      {/* Directional Character Mannequins or Textured Figures, Floor Marks & Stage Props */}
+      {visibleEntities.map((entityState) => {
+        if (isTextured && isTexturedPropEntity(entityState.id)) {
+          return (
+            <TexturedEntity
+              key={entityState.id}
+              entityId={entityState.id}
+              initialState={entityState}
+              frameRef={frameRef}
+              uiFrame={uiFrame}
+              onSelect={onSelectEntity}
+            />
+          );
+        }
+        if (
+          isFigureTextured &&
+          entityState.def.kind === 'character' &&
+          isTexturedFigureEntity(entityState.id)
+        ) {
+          return (
+            <TexturedFigure
+              key={entityState.id}
+              entityId={entityState.id}
+              initialState={entityState}
+              frameRef={frameRef}
+              uiFrame={uiFrame}
+              showArrows={stageDisplay.showArrows}
+              onSelect={onSelectEntity}
+            />
+          );
+        }
+        return (
           <DirectionalMannequin
             key={entityState.id}
             entityId={entityState.id}
@@ -100,8 +129,8 @@ export const BlueprintStageScene: React.FC<BlueprintStageSceneProps> = ({
             showArrows={stageDisplay.showArrows}
             showFootprints={stageDisplay.showFootprints}
           />
-        )
-      )}
+        );
+      })}
     </group>
   );
 };

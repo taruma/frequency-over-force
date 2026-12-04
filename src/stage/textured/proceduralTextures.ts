@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { blend2, createSeededRandom, createTileableNoise2D } from './seededRandom';
 
 /**
- * Procedural surface textures for the textured stage look.
+ * Procedural surface textures for the textured stage look and its figures.
  *
  * Everything is painted once into 2D canvases from fixed seeds, so the set ships
  * no image files and looks identical on every load. The generators only run in a
@@ -29,6 +29,7 @@ export interface TexturedStageTextures {
   contactShadow: THREE.CanvasTexture;
   lightPool: THREE.CanvasTexture;
   lightPane: THREE.CanvasTexture;
+  weave: THREE.CanvasTexture;
 }
 
 type Rgb = [number, number, number];
@@ -944,6 +945,37 @@ function createLightPaneTexture(): THREE.CanvasTexture {
   return toTexture(canvas, false);
 }
 
+/* -------------------------------------------------------------------------- */
+/* Cloth                                                                       */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Neutral plain-weave cloth for the figures' clothing: warp and weft threads
+ * with a little yarn irregularity, kept close to white so each garment takes
+ * its colour from its material. Tiles seamlessly.
+ */
+function createWeaveTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const threads = 32;
+  const { canvas, ctx } = makeCanvas(size, size);
+  const yarn = createTileableNoise2D(311, 16, 16);
+  const slub = createTileableNoise2D(347, 4, 24);
+  paint(ctx, size, size, (u, v, out) => {
+    const warp = 0.5 + 0.5 * Math.cos(u * threads * Math.PI * 2);
+    const weft = 0.5 + 0.5 * Math.cos(v * threads * Math.PI * 2);
+    // Plain weave: the warp shows where it passes over the weft, and vice versa.
+    const over = Math.sin(u * threads * Math.PI) * Math.sin(v * threads * Math.PI) > 0;
+    const thread = over ? warp : weft;
+    const value = Math.round(
+      255 * clamp01(0.74 + thread * 0.16 + (yarn(u, v) - 0.5) * 0.1 + (slub(u, v) - 0.5) * 0.06),
+    );
+    out[0] = value;
+    out[1] = value;
+    out[2] = value;
+  });
+  return toTexture(canvas, true);
+}
+
 let cached: TexturedStageTextures | null = null;
 
 /** Builds the texture set on first use and reuses it for the rest of the session. */
@@ -971,6 +1003,7 @@ export function getTexturedStageTextures(): TexturedStageTextures {
       contactShadow: createContactShadowTexture(),
       lightPool: createLightPoolTexture(),
       lightPane: createLightPaneTexture(),
+      weave: createWeaveTexture(),
     };
   }
   return cached;

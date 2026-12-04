@@ -33,6 +33,7 @@ import {
   TEXTURED_LOOK_BACKGROUND,
   TEXTURED_LOOK_FOG_FAR,
   TEXTURED_LOOK_FOG_NEAR,
+  type FigureLook,
   type StageLook,
 } from './textured/stageLook';
 
@@ -51,6 +52,8 @@ export interface DioramaCanvasProps {
   focusRequest?: { entityId: string; seq: number } | null;
   /** Blueprint diorama (default) or the procedurally textured lecture hall. */
   look: StageLook;
+  /** Blueprint mannequins (default) or the procedurally textured figures. */
+  figureLook: FigureLook;
 }
 
 /**
@@ -66,13 +69,14 @@ const FrameLoopTicker: React.FC<{ onTick: () => void }> = ({ onTick }) => {
 
 /**
  * Demand-mode scheduler: re-evaluates and requests a frame whenever the React
- * snapshot, the score, the camera mode, the stage look or the canvas size
- * changes while paused.
+ * snapshot, the score, the camera mode, the stage or figure look or the canvas
+ * size changes while paused.
  */
 const CanvasDemandInvalidator: React.FC<{
   score: StageScore;
   cameraMode: CameraViewMode;
   look: StageLook;
+  figureLook: FigureLook;
   isPlaying: boolean;
   uiFrame: StageFrame;
   frameRef: React.RefObject<StageFrame>;
@@ -81,6 +85,7 @@ const CanvasDemandInvalidator: React.FC<{
   score,
   cameraMode,
   look,
+  figureLook,
   isPlaying,
   uiFrame,
   frameRef,
@@ -98,6 +103,7 @@ const CanvasDemandInvalidator: React.FC<{
     score,
     cameraMode,
     look,
+    figureLook,
     isPlaying,
     uiFrame,
     frameRef,
@@ -136,6 +142,7 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
   selectedEntityId = null,
   focusRequest = null,
   look,
+  figureLook,
 }) => {
   const themeColors = useMemo(() => getDioramaThemeColors(), []);
   const glConfig = useMemo(() => resolveDioramaGlOptions(), []);
@@ -190,6 +197,7 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
           score={score}
           cameraMode={cameraMode}
           look={look}
+          figureLook={figureLook}
           isPlaying={isPlaying}
           uiFrame={uiFrame}
           frameRef={frameRef}
@@ -203,6 +211,7 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
           uiFrame={uiFrame}
           onSelectEntity={onSelectEntity}
           look={look}
+          figureLook={figureLook}
         />
 
         {/* 2. Viewport Observer Camera & Free-Orbit Handover Rig */}

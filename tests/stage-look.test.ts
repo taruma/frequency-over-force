@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_FIGURE_LOOK,
   DEFAULT_STAGE_LOOK,
+  FIGURE_LOOKS,
+  FIGURE_LOOK_LABELS,
   STAGE_LOOKS,
   STAGE_LOOK_LABELS,
+  TEXTURED_FIGURE_IDS,
   TEXTURED_PROP_IDS,
+  isFigureLook,
   isStageLook,
+  isTexturedFigureEntity,
   isTexturedPropEntity,
+  resolveFigureLook,
   resolveStageLook,
+  toggleFigureLook,
   toggleStageLook,
 } from '../src/stage/textured/stageLook';
 import {
@@ -51,6 +59,43 @@ describe('stage look selection', () => {
     expect(isTexturedPropEntity('mark')).toBe(false);
     expect(isTexturedPropEntity('robert')).toBe(false);
     expect(isTexturedPropEntity('spike_mark_pace')).toBe(false);
+  });
+});
+
+describe('figure look selection', () => {
+  it('defaults to the blueprint mannequins and ignores unknown values', () => {
+    expect(DEFAULT_FIGURE_LOOK).toBe('blueprint');
+    expect(resolveFigureLook(undefined)).toBe('blueprint');
+    expect(resolveFigureLook(null)).toBe('blueprint');
+    expect(resolveFigureLook('textured')).toBe('textured');
+    expect(resolveFigureLook('nonsense')).toBe('blueprint');
+  });
+
+  it('recognises exactly the two looks', () => {
+    expect(FIGURE_LOOKS).toEqual(['blueprint', 'textured']);
+    expect(isFigureLook('blueprint')).toBe(true);
+    expect(isFigureLook('textured')).toBe(true);
+    expect(isFigureLook('Textured')).toBe(false);
+    expect(FIGURE_LOOK_LABELS.textured).toBe('Textured');
+  });
+
+  it('toggles back and forth', () => {
+    expect(toggleFigureLook('blueprint')).toBe('textured');
+    expect(toggleFigureLook('textured')).toBe('blueprint');
+  });
+
+  it('textures every character in the score and nothing else', () => {
+    const score = loadScore();
+    const characterIds = score.entities
+      .filter((entity) => entity.kind === 'character')
+      .map((entity) => entity.id);
+
+    expect([...TEXTURED_FIGURE_IDS].sort()).toEqual([...characterIds].sort());
+    for (const id of TEXTURED_FIGURE_IDS) {
+      expect(isTexturedFigureEntity(id)).toBe(true);
+    }
+    expect(isTexturedFigureEntity('stage_riser')).toBe(false);
+    expect(isTexturedFigureEntity('spike_mark_pace')).toBe(false);
   });
 });
 
