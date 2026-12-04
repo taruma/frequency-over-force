@@ -127,3 +127,37 @@ Execute this project phase-by-phase. **Do not start Phase $N+1$ until every auto
     - **Walkthrough `0.0s → 68.5s`** at `1.5×`: `7.76 → 15.52 → 23.24 → 31.01 → 38.77 → 46.57 → 54.24 → 62.04 → 68.49`, active cues `4,4,4,9,5,3,3,0,0`; the cue-free tail showed the designed empty state from `62.04s` and playback paused at the `68.5s` ceiling.
     - **Interactions:** pause-orbit, entity clicking, cue looping (bounded, wrapping) and Stage POV switching were each verified (Phases 2–4); keyboard shortcuts (`Space`, `[`/`]`, arrows, `1`/`2`/`3`, `V`, `H`) verified with real key presses.
     - **Not verified:** YouTube *playback* itself — the embed mounts, reports ready and persists, but does not start in the in-app browser.
+
+---
+
+## Phase 6: Textured Stage Look (Procedural Lecture-Hall Set)
+
+**Goal:** Add a switchable, procedurally textured 3D look of the *Frequency Over Force* lecture hall beside the blueprint diorama, without touching blocking, camera math, the single master clock, or the entity interaction contract.
+
+### Deliverables
+- `src/stage/textured/`:
+  - `stageLook.ts` / `seededRandom.ts` — pure look selection and seeded, tileable noise (unit-tested).
+  - `proceduralTextures.ts` — canvas-painted walnut, wall panels with a baked normal map, parquet, stage deck, plaster, ceiling, three chalkboards, paper, clock face, leaded glass, light pane and contact shadow, cached for the session.
+  - `boxBatch.ts` — merged world-UV boxes plus inward-facing planes, with per-face fit UVs and a grain axis so wood runs along each member.
+  - `partBuilder.ts` — merges boxes, lathes and extrusions into one mesh per material.
+  - `texturedMaterials.ts` / `texturedPropParts.ts` — film-matched materials and prop geometry (`stage_riser`, `chalkboard`, `desk`, `papers`, `lamp`, `metronome`).
+  - `TexturedEntity.tsx` — textured prop renderer mirroring `DirectionalMannequin`'s imperative 60fps contract.
+  - `TexturedStageSet.tsx` / `TexturedEnvironment.tsx` — static architecture and offline IBL from three's bundled `RoomEnvironment`.
+- Header toggle `Stage: Blueprint / Textured` in `src/app/ObservatoryApp.tsx`, persisted by `src/ui/stageLookStorage.ts`.
+- `_dropbox/` (23.9 MB reference footage + 15 first frames) added to `.gitignore`; no image assets are shipped.
+
+### Design Notes
+- **Dollhouse shell:** walls, ceiling and floor are inward-facing planes, so the observer camera (~11m up, outside the walls) looks into the room from any side while Stage Cam POV still sees a closed hall. The suspended light is a solid tray drawn only for cameras beneath it.
+- **Characters unchanged:** `mark`, `robert` and the four spike marks keep the blueprint renderer in both looks; only score props change appearance.
+- **Stage POV sight line:** the score's stage camera sits low at the back of the house, so the benches are backless and there is no audience rail; the deck and its oak nosing are carried to the side walls by set-dressing wings.
+- **Budget:** static geometry is merged per material (14 set meshes plus 3 for the light, at most 8 per prop); no shadow maps; textures are painted once from fixed seeds.
+
+### Phase 6 Gate Checks (Must Pass)
+- [x] **Build & Static Checks:** `tsc --noEmit` 0 errors, `oxlint src scripts tests` 0 errors, `vitest run` all green, `npm run build` clean.
+  - *Result:* `19` test files / `157` tests pass; build clean (`718` modules).
+- [x] **Look & Texture Determinism Tests (Vitest):** `tests/stage-look.test.ts` pins the default look, unknown-value fallback, toggling, that the textured prop list matches every `prop` entity in the score (characters and marks excluded), seeded-random determinism and exact noise tiling.
+- [x] **60fps Zero-Churn Audit:** the existing `tests/zero-churn.test.ts` now also audits `src/stage/textured/**`; `0` violations.
+- [x] **Interaction Contract Preserved (Browser, procedural clock):** clicking the textured desk selects it and opens its telemetry; the look toggles both ways; characters and floor marks stay blueprint.
+- [x] **Pause-to-Demand Preserved (Browser):** `0` WebGL draw calls over 1.2s while paused and idle in the textured look; `3,744` draws over 1.5s while playing (blueprint baseline `3,747/s`).
+- [x] **No Network Assets:** image-based lighting comes from three's bundled `RoomEnvironment`; every surface is painted at runtime.
+  - *Not verified:* YouTube playback (unchanged from Phases 2 and 5).
