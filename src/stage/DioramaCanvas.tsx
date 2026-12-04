@@ -29,6 +29,12 @@ import { StageCameraRig } from './StageCameraRig';
 import { SelectionRing } from './SelectionRing';
 import { getDioramaThemeColors } from './dioramaTheme';
 import { STAGE_FRAME_PRIORITY } from './stageSyncGate';
+import {
+  TEXTURED_LOOK_BACKGROUND,
+  TEXTURED_LOOK_FOG_FAR,
+  TEXTURED_LOOK_FOG_NEAR,
+  type StageLook,
+} from './textured/stageLook';
 
 export interface DioramaCanvasProps {
   score: StageScore;
@@ -43,6 +49,8 @@ export interface DioramaCanvasProps {
   onSelectStageCamera?: () => void;
   selectedEntityId?: string | null;
   focusRequest?: { entityId: string; seq: number } | null;
+  /** Blueprint diorama (default) or the procedurally textured lecture hall. */
+  look: StageLook;
 }
 
 /**
@@ -58,11 +66,13 @@ const FrameLoopTicker: React.FC<{ onTick: () => void }> = ({ onTick }) => {
 
 /**
  * Demand-mode scheduler: re-evaluates and requests a frame whenever the React
- * snapshot, the score, the camera mode or the canvas size changes while paused.
+ * snapshot, the score, the camera mode, the stage look or the canvas size
+ * changes while paused.
  */
 const CanvasDemandInvalidator: React.FC<{
   score: StageScore;
   cameraMode: CameraViewMode;
+  look: StageLook;
   isPlaying: boolean;
   uiFrame: StageFrame;
   frameRef: React.RefObject<StageFrame>;
@@ -70,6 +80,7 @@ const CanvasDemandInvalidator: React.FC<{
 }> = ({
   score,
   cameraMode,
+  look,
   isPlaying,
   uiFrame,
   frameRef,
@@ -86,6 +97,7 @@ const CanvasDemandInvalidator: React.FC<{
   }, [
     score,
     cameraMode,
+    look,
     isPlaying,
     uiFrame,
     frameRef,
@@ -123,10 +135,12 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
   onSelectStageCamera,
   selectedEntityId = null,
   focusRequest = null,
+  look,
 }) => {
   const themeColors = useMemo(() => getDioramaThemeColors(), []);
   const glConfig = useMemo(() => resolveDioramaGlOptions(), []);
   const dpr = useMemo<[number, number]>(() => [1, 1.5], []);
+  const isTextured = look === 'textured';
 
   // The parent owns the clock; the canvas only asks for the evaluated frame.
   const handleEvaluateTick = useCallback(() => {
@@ -155,8 +169,18 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
           position: [4.5, 3.5, 6.0],
         }}
       >
-        <color attach="background" args={[themeColors.bg]} />
-        <fog attach="fog" args={[themeColors.fog, 45, 160]} />
+        <color
+          attach="background"
+          args={[isTextured ? TEXTURED_LOOK_BACKGROUND : themeColors.bg]}
+        />
+        <fog
+          attach="fog"
+          args={[
+            isTextured ? TEXTURED_LOOK_BACKGROUND : themeColors.fog,
+            isTextured ? TEXTURED_LOOK_FOG_NEAR : 45,
+            isTextured ? TEXTURED_LOOK_FOG_FAR : 160,
+          ]}
+        />
 
         {/* 60fps Stateless Frame Evaluator Tick */}
         <FrameLoopTicker onTick={handleEvaluateTick} />
@@ -165,18 +189,20 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
         <CanvasDemandInvalidator
           score={score}
           cameraMode={cameraMode}
+          look={look}
           isPlaying={isPlaying}
           uiFrame={uiFrame}
           frameRef={frameRef}
           evaluateTick60fps={evaluateTick60fps}
         />
 
-        {/* 1. Shared Diorama Scene (Lighting, Metric Floor Grid, Directional Mannequins) */}
+        {/* 1. Shared Diorama Scene (Lighting, Floor or Textured Set, Entities) */}
         <BlueprintStageScene
           score={score}
           frameRef={frameRef}
           uiFrame={uiFrame}
           onSelectEntity={onSelectEntity}
+          look={look}
         />
 
         {/* 2. Viewport Observer Camera & Free-Orbit Handover Rig */}

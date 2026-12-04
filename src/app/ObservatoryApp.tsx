@@ -18,6 +18,7 @@ import { describeYouTubeError } from '../media/youtubeMediaDriver';
 import type { MediaPlayerError } from '../media/mediaTypes';
 import { useStageFrameLoop } from '../hooks/useStageFrameLoop';
 import { DioramaCanvas } from '../stage/DioramaCanvas';
+import { STAGE_LOOK_LABELS, toggleStageLook, type StageLook } from '../stage/textured/stageLook';
 import { ActiveCueInspector } from '../ui/ActiveCueInspector';
 import { CueTimeline } from '../ui/CueTimeline';
 import { FilmPanel } from '../ui/FilmPanel';
@@ -49,6 +50,7 @@ import {
 import { CameraIcon, EyeIcon, EyeOffIcon, FilmIcon, OrbitIcon, RouteIcon } from '../ui/icons';
 import { ScriptNowPanel } from '../ui/ScriptNowPanel';
 import { ScriptReader } from '../ui/ScriptReader';
+import { loadStageLook, saveStageLook } from '../ui/stageLookStorage';
 import { UI_TOKENS } from '../ui/tokens';
 import { TransportBar } from '../ui/TransportBar';
 import { useHudAutoHide } from '../ui/useHudAutoHide';
@@ -120,6 +122,15 @@ export function ObservatoryApp() {
   const [hudOpacity, setHudOpacity] = useState<number>(() => loadHudOpacity());
   const [scriptExpanded, setScriptExpanded] = useState(false);
 
+  // 3D stage look: blueprint diorama (default) or the procedurally textured set.
+  const [stageLook, setStageLook] = useState<StageLook>(() => loadStageLook());
+  const toggleLook = useCallback(() => {
+    setStageLook((prev) => {
+      const next = toggleStageLook(prev);
+      saveStageLook(next);
+      return next;
+    });
+  }, []);
   const { hudAwake } = useHudAutoHide(clock.isPlaying);
 
   const togglePanel = useCallback((id: HudPanelId) => {
@@ -375,6 +386,16 @@ export function ObservatoryApp() {
         <div className="flex shrink-0 items-center justify-end gap-1.5">
           <button
             type="button"
+            onClick={toggleLook}
+            aria-pressed={stageLook === 'textured'}
+            title="Switch the 3D stage between the blueprint diorama and the textured lecture hall"
+            className={UI_TOKENS.button.miniPill + ' hidden md:inline-flex'}
+          >
+            Stage: {STAGE_LOOK_LABELS[stageLook]}
+          </button>
+
+          <button
+            type="button"
             onClick={handleResetLayout}
             title="Reset HUD panel positions and visibility"
             className={UI_TOKENS.button.miniPill + ' hidden md:inline-flex'}
@@ -429,6 +450,7 @@ export function ObservatoryApp() {
             onSelectStageCamera={() => loop.setCameraMode('stage-pov')}
             selectedEntityId={selectedEntityId}
             focusRequest={focusRequest}
+            look={stageLook}
           />
         </div>
 

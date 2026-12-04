@@ -56,6 +56,13 @@ The same menu sets **HUD opacity** to 100 / 80 / 60 / 40 %. It fades whole panel
 the diorama reads through them; the level is remembered across reloads, and `Reset HUD` restores
 positions, panel choice and opacity together.
 
+The header's **Stage** button switches the 3D stage between the **Blueprint** diorama (flat
+mannequins over the metric floor grid) and the **Textured** look — a procedurally painted lecture
+hall (walnut panelling, three chalkboards, desk, banker's lamp, metronome, a stage with an oak nosing, backless benches, a panelled door and a suspended light)
+built from the score's own dimensions. No image files are shipped: every surface is painted at
+runtime from fixed seeds. Characters and floor marks stay blueprint in both looks, the choice is
+remembered across reloads, and blocking, cameras and the clock are untouched.
+
 The reference film window's header carries a **view toggle** (`Stage POV` / `Scripted`, switching
 between the stage camera and the scripted camera), **Replay** (back to the start, then play) and
 the hide button. Their labels collapse to icons when the window is narrower than 360px, and every
