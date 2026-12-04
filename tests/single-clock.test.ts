@@ -15,13 +15,21 @@ describe('single-clock discipline (Phase 3 gate)', () => {
     expect(src).not.toMatch(/setInterval|setTimeout/);
   });
 
-  it('keeps the timeline free of independent timers', () => {
-    const src = read('src/ui/CueTimeline.tsx');
-    expect(src).not.toMatch(/setInterval|setTimeout|requestAnimationFrame|performance\.now/);
+  it('keeps the timeline and the transport strip free of independent timers', () => {
+    for (const file of ['src/ui/CueTimeline.tsx', 'src/ui/TransportStrip.tsx']) {
+      const src = read(file);
+      expect(src).not.toMatch(/setInterval|setTimeout|requestAnimationFrame|performance\.now/);
+    }
   });
 
   it('never derives time in the UI layer', () => {
-    for (const file of ['src/ui/CueTimeline.tsx', 'src/ui/ScriptReader.tsx']) {
+    const files = [
+      'src/ui/CueTimeline.tsx',
+      'src/ui/ScriptReader.tsx',
+      'src/ui/TransportStrip.tsx',
+      'src/ui/ShotBreakdownPill.tsx',
+    ];
+    for (const file of files) {
       const src = read(file);
       expect(src).not.toMatch(/Date\.now|new Date\(/);
     }

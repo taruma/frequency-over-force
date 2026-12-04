@@ -7,8 +7,6 @@ import { FOF_DATASET } from '../src/generated';
 
 const EM_DASH = '—';
 
-const SHOT = FOF_DATASET.score.shots[1]; // shot-02, "OTS Mark — Spikes"
-
 const SETTINGS: SettingsMenuProps = {
   hudEnabled: true,
   onToggleHud: () => {},
@@ -28,8 +26,8 @@ const SETTINGS: SettingsMenuProps = {
 function renderHeader(overrides: Record<string, unknown> = {}): string {
   return renderToStaticMarkup(
     <AppHeader
-      shot={SHOT}
-      shotCount={FOF_DATASET.shots.length}
+      view="film-diorama"
+      onSelectView={() => {}}
       playerError={null}
       settings={SETTINGS}
       {...overrides}
@@ -37,10 +35,17 @@ function renderHeader(overrides: Record<string, unknown> = {}): string {
   );
 }
 
+/** The label of the one view button the pill marks as pressed. */
+function pressedView(html: string): string | null {
+  const pressed = html.split('<button').find((part) => part.includes('aria-pressed="true"'));
+  const label = pressed?.match(/>([^<>]+)<\/button>/)?.[1];
+  return label ? label.replace(/&amp;/g, '&') : null;
+}
+
 describe('shot label split', () => {
   it('lifts the framing type out of every compiled shot label', () => {
     const framing = new Set(['Wide Master', 'OTS', 'CU', 'MCU', 'Insert', 'Med-Wide Two-Shot']);
-    for (const shot of FOF_DATASET.shots) {
+    for (const shot of FOF_DATASET.score.shots) {
       const parts = splitShotLabel(shot.label);
       expect(framing.has(parts.type)).toBe(true);
       expect(parts.subject).not.toBe('');
@@ -79,23 +84,52 @@ describe('shot label split', () => {
 });
 
 describe('app header', () => {
+  it('shows the title alone, with no badge and no eyebrow', () => {
+    const html = renderHeader();
+    expect(html).toContain('Frequency Over Force');
+    expect(html).not.toContain('FoF');
+    expect(html).not.toContain('Playback Observatory');
+  });
+
+  it('credits the author and links the three profiles in a new tab', () => {
+    const html = renderHeader();
+    expect(html).toContain('by Taruma Sakti');
+    const links = [
+      ['Instagram', 'https://instagram.com/tarumainfo'],
+      ['X', 'https://x.com/tarumainfo'],
+      ['Website', 'https://studio.taruma.my.id'],
+    ] as const;
+    for (const [label, href] of links) {
+      expect(html).toContain(`href="${href}"`);
+      expect(html).toContain(`aria-label="${label}"`);
+    }
+    expect(html.match(/target="_blank"/g)?.length).toBe(3);
+    expect(html.match(/rel="noopener noreferrer"/g)?.length).toBe(3);
+  });
+
+  it('switches the view from a two-segment pill and no longer reads the shot', () => {
+    const html = renderHeader();
+    expect(html).toContain('aria-label="View"');
+    expect(html).toContain('Film &amp; Diorama');
+    expect(html).toContain('>Details<');
+    expect(html).not.toContain('data-shot=');
+    expect(html).not.toContain('Shot 02/16');
+  });
+
+  it('presses exactly the active view', () => {
+    expect(pressedView(renderHeader())).toBe('Film & Diorama');
+    expect(pressedView(renderHeader({ view: 'details' }))).toBe('Details');
+  });
+
   it('keeps a single settings button instead of a row of toggles', () => {
     const html = renderHeader();
-    // The camera view switch moved to the diorama's own controls: only the settings trigger is left.
-    expect(html.split('<button').length - 1).toBe(1);
+    // Two view segments plus the settings trigger; the camera view switch belongs to the diorama.
+    expect(html.split('<button').length - 1).toBe(3);
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain('aria-label="Settings"');
     expect(html).not.toContain('Reset HUD');
     expect(html).not.toContain('Camera view');
     expect(html).not.toContain('Free Orbit');
-  });
-
-  it('shows the active shot as its own detached readout', () => {
-    const html = renderHeader();
-    expect(html).toContain('data-shot="shot-02"');
-    expect(html).toContain('Shot 02/16');
-    expect(html).toContain('>OTS<');
-    expect(html).toContain('Mark — Spikes');
   });
 
   it('carries a player error next to the title', () => {

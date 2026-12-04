@@ -55,6 +55,13 @@ export const FILM_MAX_W = 720;
 /** Timeline content is a fixed 200px tall; the panel adds its title bar. */
 export const TIMELINE_PANEL_H = 230;
 
+/**
+ * Height reserved at the top of the stage for the shot pill, so the default
+ * window row starts below it instead of covering it. The collapsed pill is
+ * about 62px tall and sits 12px from the top; the rest is clearance.
+ */
+export const SHOT_PILL_BAND_H = 88;
+
 const EDGE = 16;
 const STORAGE_KEY = 'fof-hud-layout-v2';
 const VISIBILITY_KEY = 'fof-hud-visibility-v1';
@@ -108,7 +115,8 @@ export function scriptExpandedRect(rect: HudRect, bounds: HudBounds): HudRect {
 /**
  * Default arrangement: the film sits top-left with the script beside it, the
  * inspector top-right, and the timeline centred along the bottom edge. The top
- * row shrinks before it can collide with the timeline.
+ * row starts below the band the shot pill occupies, and shrinks before it can
+ * collide with the timeline.
  */
 export function createDefaultLayout(bounds: HudBounds): HudLayout {
   const filmW = 320;
@@ -116,13 +124,18 @@ export function createDefaultLayout(bounds: HudBounds): HudLayout {
   const scriptW = clamp(bounds.w - filmW - inspectorW - EDGE * 4, PANEL_MIN.script.w, 340);
   const timelineW = clamp(bounds.w - filmW - EDGE * 4, PANEL_MIN.timeline.w, 760);
   const timelineY = bounds.h - TIMELINE_PANEL_H - EDGE;
-  const topRowH = clamp(timelineY - EDGE * 2, PANEL_MIN.inspector.h, 320);
-  const scriptH = clamp(timelineY - EDGE * 2, PANEL_MIN.script.h, 300);
+  const topRowH = clamp(timelineY - SHOT_PILL_BAND_H - EDGE, PANEL_MIN.inspector.h, 320);
+  const scriptH = clamp(timelineY - SHOT_PILL_BAND_H - EDGE, PANEL_MIN.script.h, 300);
   return clampLayout(
     {
-      film: { x: EDGE, y: EDGE, w: filmW, h: filmHeightFor(filmW) },
-      script: { x: EDGE * 2 + filmW, y: EDGE, w: scriptW, h: scriptH },
-      inspector: { x: bounds.w - inspectorW - EDGE, y: EDGE, w: inspectorW, h: topRowH },
+      film: { x: EDGE, y: SHOT_PILL_BAND_H, w: filmW, h: filmHeightFor(filmW) },
+      script: { x: EDGE * 2 + filmW, y: SHOT_PILL_BAND_H, w: scriptW, h: scriptH },
+      inspector: {
+        x: bounds.w - inspectorW - EDGE,
+        y: SHOT_PILL_BAND_H,
+        w: inspectorW,
+        h: topRowH,
+      },
       timeline: {
         x: Math.round((bounds.w - timelineW) / 2),
         y: timelineY,

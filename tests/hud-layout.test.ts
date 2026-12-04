@@ -5,6 +5,7 @@ import {
   FILM_TITLE_H,
   PANEL_HEADER_H,
   PANEL_MIN,
+  SHOT_PILL_BAND_H,
   TIMELINE_PANEL_H,
   createDefaultLayout,
   createDefaultOpacity,
@@ -43,11 +44,21 @@ describe('default HUD layout', () => {
     for (const bounds of SIZES) {
       const layout = createDefaultLayout(bounds);
       expect(layout.film.x).toBe(EDGE);
-      expect(layout.film.y).toBe(EDGE);
+      expect(layout.film.y).toBe(SHOT_PILL_BAND_H);
       const centre = layout.timeline.x + layout.timeline.w / 2;
       expect(Math.abs(centre - bounds.w / 2)).toBeLessThanOrEqual(1);
       expect(layout.timeline.y + layout.timeline.h).toBe(bounds.h - EDGE);
       expect(layout.timeline.h).toBe(TIMELINE_PANEL_H);
+    }
+  });
+
+  it('starts the whole top row below the band the shot pill occupies', () => {
+    expect(SHOT_PILL_BAND_H).toBeGreaterThan(EDGE);
+    for (const bounds of SIZES) {
+      const layout = createDefaultLayout(bounds);
+      for (const id of ['film', 'script', 'inspector'] as const) {
+        expect(layout[id].y).toBe(SHOT_PILL_BAND_H);
+      }
     }
   });
 

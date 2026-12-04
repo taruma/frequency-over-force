@@ -60,6 +60,7 @@ import {
 import { InspectorIcon, ScriptIcon, TimelineIcon } from '../ui/icons';
 import { ScriptNowPanel } from '../ui/ScriptNowPanel';
 import { ScriptReader } from '../ui/ScriptReader';
+import { ShotBreakdownPill } from '../ui/ShotBreakdownPill';
 import {
   loadFigureLook,
   loadStageLook,
@@ -68,7 +69,13 @@ import {
 } from '../ui/stageLookStorage';
 import { UI_TOKENS } from '../ui/tokens';
 import { TransportBar } from '../ui/TransportBar';
+import { TransportStrip } from '../ui/TransportStrip';
 import { useHudAutoHide } from '../ui/useHudAutoHide';
+import {
+  loadObservatoryView,
+  saveObservatoryView,
+  type ObservatoryView,
+} from '../ui/viewMode';
 
 export function ObservatoryApp() {
   const dataset = FOF_DATASET;
@@ -125,6 +132,14 @@ export function ObservatoryApp() {
   const [visibility, setVisibility] = useState<HudVisibility>(() => loadHudVisibility());
   const [hudOpacity, setHudOpacity] = useState<number>(() => loadHudOpacity());
   const [scriptExpanded, setScriptExpanded] = useState(false);
+
+  // Top-level view: which windows sit over the diorama. Switching only changes
+  // visibility; the film host and the master clock are never touched.
+  const [view, setView] = useState<ObservatoryView>(() => loadObservatoryView());
+  const selectView = useCallback((next: ObservatoryView) => {
+    setView(next);
+    saveObservatoryView(next);
+  }, []);
 
   // 3D stage look: blueprint diorama (default) or the procedurally textured set.
   const [stageLook, setStageLook] = useState<StageLook>(() => loadStageLook());
@@ -375,7 +390,6 @@ export function ObservatoryApp() {
     if (cue) clock.seek(cue.startTime);
   };
 
-  const activeShot = snapshot.frame.activeShot;
   const clockState = clock.isReady ? (clock.isPlaying ? 'playing' : 'paused') : 'loading player';
   // Clock telemetry moved out of the bar and into the settings popover, next to the controls it describes.
   const statusLine = {
@@ -383,6 +397,9 @@ export function ObservatoryApp() {
     activity: activeCueIds.size + ' cues · ' + activeSubStateIds.size + ' sub-states',
   };
   const hudHidden = !hudEnabled || !hudAwake;
+  // Film & Diorama shows the film window and the stage alone: the detail windows
+  // stay mounted and only stop painting and taking input.
+  const detailsHidden = view === 'film-diorama';
   const scriptRect =
     layout && bounds
       ? scriptExpanded
@@ -393,8 +410,8 @@ export function ObservatoryApp() {
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-app text-text-main">
       <AppHeader
-        shot={activeShot}
-        shotCount={dataset.shots.length}
+        view={view}
+        onSelectView={selectView}
         playerError={hudPlayerError}
         settings={{
           hudEnabled,
@@ -441,6 +458,22 @@ export function ObservatoryApp() {
           onResetView={handleResetView}
         />
 
+        <ShotBreakdownPill score={score} frame={snapshot.frame} />
+
+        {view === 'film-diorama' && (
+          <TransportStrip
+            driverRef={clock.driverRef}
+            isPlaying={clock.isPlaying}
+            playbackRate={clock.playbackRate}
+            timestampSec={snapshot.timestampSec}
+            durationSec={dataset.film.durationSec}
+            onTogglePlay={clock.togglePlay}
+            onStepFrames={clock.stepFrames}
+            onSetPlaybackRate={clock.setPlaybackRate}
+            onSeek={clock.seek}
+          />
+        )}
+
         {layout && bounds && scriptRect && (
           <div
             className="pointer-events-none absolute inset-0 transition-opacity duration-200"
@@ -452,7 +485,7 @@ export function ObservatoryApp() {
               bounds={bounds}
               minWidth={PANEL_MIN.script.w}
               minHeight={PANEL_MIN.script.h}
-              hidden={hudHidden || !visibility.script}
+              hidden={hudHidden || detailsHidden || !visibility.script}
               resizable={!scriptExpanded}
               onCommit={commitScript}
               icon={<ScriptIcon className="h-3.5 w-3.5" />}
@@ -495,7 +528,7 @@ export function ObservatoryApp() {
               bounds={bounds}
               minWidth={PANEL_MIN.inspector.w}
               minHeight={PANEL_MIN.inspector.h}
-              hidden={hudHidden || !visibility.inspector}
+              hidden={hudHidden || detailsHidden || !visibility.inspector}
               resizable
               onCommit={(next) => commitPanel('inspector', next)}
               icon={<InspectorIcon className="h-3.5 w-3.5" />}
@@ -525,7 +558,7 @@ export function ObservatoryApp() {
               bounds={bounds}
               minWidth={PANEL_MIN.timeline.w}
               minHeight={TIMELINE_PANEL_H}
-              hidden={hudHidden || !visibility.timeline}
+              hidden={hudHidden || detailsHidden || !visibility.timeline}
               onCommit={(next) => commitPanel('timeline', next)}
               icon={<TimelineIcon className="h-3.5 w-3.5" />}
               title="Timeline"
