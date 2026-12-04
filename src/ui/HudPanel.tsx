@@ -1,5 +1,7 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { PANEL_HEADER_H, clamp, clampRect, type HudBounds, type HudRect } from './hudLayout';
+import { HudWindowMenu, type HudWindowControls } from './HudWindowMenu';
+import { UI_TOKENS } from './tokens';
 
 export interface HudPanelProps {
   /** Stable hook for tests and debugging, rendered as `data-panel`. */
@@ -8,8 +10,13 @@ export interface HudPanelProps {
   bounds: HudBounds;
   minWidth: number;
   minHeight: number;
-  title: ReactNode;
+  /** Leading icon of the title bar, so every window reads the same way. */
+  icon?: ReactNode;
+  title: string;
+  /** Actions that belong to this window alone (the script's expand, the film's replay). */
   actions?: ReactNode;
+  /** The chrome every window shares: its own settings and close. Omit for a window with none. */
+  controls?: HudWindowControls;
   /** Committed once, on pointer release — never per pointer move. */
   onCommit: (next: HudRect) => void;
   /** Hidden panels keep their box and their children mounted, but stop painting and taking input. */
@@ -37,6 +44,10 @@ interface DragState {
  * Drag and resize mutate the element's inline transform/size directly, so a
  * pointer move costs no React render and never touches the WebGL canvas; the
  * committed rectangle is pushed to React state (and persisted) on release.
+ *
+ * The title bar is the same in every window — icon, title, the window's own
+ * actions, then the shared settings and close controls — so no window brings its
+ * own chrome.
  */
 export function HudPanel({
   panelId,
@@ -44,8 +55,10 @@ export function HudPanel({
   bounds,
   minWidth,
   minHeight,
+  icon,
   title,
   actions,
+  controls,
   onCommit,
   hidden = false,
   resizable = false,
@@ -128,10 +141,12 @@ export function HudPanel({
         transform: 'translate3d(' + rect.x + 'px,' + rect.y + 'px,0)',
         width: rect.w + 'px',
         height: rect.h + 'px',
+        // The window's own opacity; a hidden window is fully transparent either way.
+        opacity: hidden ? 0 : (controls?.opacity ?? 1),
       }}
       className={
         '@container obs-hud-panel absolute left-0 top-0 flex flex-col overflow-hidden rounded-xl border border-border-main text-text-main transition-opacity duration-300 ' +
-        (hidden ? 'pointer-events-none opacity-0' : 'pointer-events-auto opacity-100') +
+        (hidden ? 'pointer-events-none' : 'pointer-events-auto') +
         (className ? ' ' + className : '')
       }
     >
@@ -143,13 +158,18 @@ export function HudPanel({
         style={{ height: PANEL_HEADER_H }}
         className="flex shrink-0 cursor-grab select-none items-center gap-2 border-b border-border-subtle bg-surface-subtle/80 px-3 touch-none active:cursor-grabbing"
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">{title}</div>
-        {actions && (
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+          {icon && <span className="flex shrink-0 items-center text-text-faint">{icon}</span>}
+          <span className={UI_TOKENS.layout.sectionTitleMini}>{title}</span>
+        </div>
+        {(actions || controls) && (
+          // Presses on the controls, and inside the window menu they open, must not start a drag.
           <div
             onPointerDown={(event) => event.stopPropagation()}
             className="flex shrink-0 items-center gap-1"
           >
             {actions}
+            {controls && <HudWindowMenu {...controls} />}
           </div>
         )}
       </header>

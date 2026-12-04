@@ -1,6 +1,7 @@
 import type { MediaPlayerError } from '../media/mediaTypes';
 import { HudPanel } from './HudPanel';
-import { CameraIcon, CloseIcon, FilmIcon, ReplayIcon, RouteIcon } from './icons';
+import type { HudWindowControls } from './HudWindowMenu';
+import { CameraIcon, FilmIcon, ReplayIcon, RouteIcon } from './icons';
 import {
   FILM_MAX_W,
   FILM_MIN_W,
@@ -25,7 +26,8 @@ export interface FilmPanelProps {
   onCompare: () => void;
   /** Jumps back to the start and plays. */
   onReplay: () => void;
-  onHide: () => void;
+  /** The chrome every window shares: this window's own settings and close. */
+  controls: HudWindowControls;
   /** Player-side failure shown over the picture; the host underneath stays mounted. */
   error: MediaPlayerError | null;
   onDismissError?: () => void;
@@ -58,7 +60,7 @@ export function FilmPanel({
   isStagePov,
   onCompare,
   onReplay,
-  onHide,
+  controls,
   error,
   onDismissError,
 }: FilmPanelProps) {
@@ -75,12 +77,9 @@ export function FilmPanel({
       onCommit={onCommit}
       className="z-30"
       bodyClassName="bg-black"
-      title={
-        <>
-          <FilmIcon className="h-3 w-3 shrink-0 text-text-faint" />
-          <span className={UI_TOKENS.layout.sectionTitleMini}>Reference film</span>
-        </>
-      }
+      icon={<FilmIcon className="h-3.5 w-3.5" />}
+      title="Reference film"
+      controls={controls}
       actions={
         <>
           <button
@@ -104,15 +103,6 @@ export function FilmPanel({
           >
             <ReplayIcon className="h-3 w-3" />
             <span className="hidden @min-[360px]:inline">Replay</span>
-          </button>
-          <button
-            type="button"
-            onClick={onHide}
-            aria-label="Hide reference film"
-            title="Hide film (V)"
-            className={UI_TOKENS.button.headerIcon}
-          >
-            <CloseIcon className="h-3 w-3" />
           </button>
         </>
       }

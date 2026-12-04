@@ -1,12 +1,4 @@
 import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type FocusEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
-} from 'react';
-import {
   FIGURE_LOOKS,
   FIGURE_LOOK_LABELS,
   STAGE_LOOKS,
@@ -24,6 +16,7 @@ import {
 } from './hudLayout';
 import { CheckIcon, SettingsIcon } from './icons';
 import { UI_TOKENS } from './tokens';
+import { usePopover } from './usePopover';
 
 export interface SettingsMenuProps {
   /** Whole-HUD visibility (the `H` shortcut). */
@@ -32,7 +25,7 @@ export interface SettingsMenuProps {
   visibility: HudVisibility;
   onTogglePanel: (id: HudPanelId) => void;
   onShowAll: () => void;
-  /** Whole-panel opacity applied to every HUD window. */
+  /** Master opacity applied to every HUD window; each window also carries its own. */
   opacity: number;
   onSetOpacity: (value: number) => void;
   stageLook: StageLook;
@@ -129,60 +122,20 @@ export function SettingsMenu({
   onResetHud,
   status,
 }: SettingsMenuProps) {
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const popoverId = useId();
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && !rootRef.current.contains(event.target as Node)) setOpen(false);
-    };
-    // Escape must also work while focus sits outside the popover — after the control
-    // that had focus was removed, for instance — where the React handler below never runs.
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      triggerRef.current?.focus();
-    };
-    window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open]);
-
-  // Tabbing past the last control closes the popover instead of leaving it hanging open.
-  // A null related target is the window losing focus, not the user leaving, so it
-  // must not close: a click outside is handled by the pointerdown listener instead.
-  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
-    const next = event.relatedTarget;
-    if (next && !event.currentTarget.contains(next)) setOpen(false);
-  };
-
-  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    // While the popover has focus its controls own the keyboard: Space and Enter
-    // activate the focused control instead of reaching the global play shortcut.
-    event.stopPropagation();
-    if (event.key === 'Escape') {
-      setOpen(false);
-      triggerRef.current?.focus();
-    }
-  };
+  const popover = usePopover();
+  const { open, id: popoverId, rootRef, triggerRef } = popover;
 
   const hiddenPanels = HUD_PANEL_IDS.filter((id) => !visibility[id]).length;
 
   return (
-    <div ref={rootRef} onBlur={handleBlur} onKeyDown={handleKeyDown} className="relative">
+    <div ref={rootRef} {...popover.rootProps} className="relative">
       <button
         ref={triggerRef}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? popoverId : undefined}
-        onClick={() => setOpen((value) => !value)}
+        onClick={popover.toggle}
         title="Settings"
         aria-label="Settings"
         className={open ? UI_TOKENS.button.iconPillActive : UI_TOKENS.button.iconPill}
@@ -231,26 +184,25 @@ export function SettingsMenu({
               ))}
             </div>
 
-            <div
-              role="group"
-              aria-label="HUD opacity"
-              className={UI_TOKENS.button.segmentedGroup + ' mt-1.5 w-full'}
-            >
-              {HUD_OPACITY_LEVELS.map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  aria-pressed={opacity === level}
-                  onClick={() => onSetOpacity(level)}
-                  className={
-                    (opacity === level
-                      ? UI_TOKENS.button.segmentedItemActive
-                      : UI_TOKENS.button.segmentedItem) + ' flex-1 justify-center font-mono'
-                  }
-                >
-                  {Math.round(level * 100)}%
-                </button>
-              ))}
+            <div className="mt-1.5 flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-xs text-text-body">Opacity</span>
+              <div role="group" aria-label="HUD opacity" className={UI_TOKENS.button.segmentedGroup}>
+                {HUD_OPACITY_LEVELS.map((level) => (
+                  <button
+                    key={level}
+                    type="button"
+                    aria-pressed={opacity === level}
+                    onClick={() => onSetOpacity(level)}
+                    className={
+                      (opacity === level
+                        ? UI_TOKENS.button.segmentedItemActive
+                        : UI_TOKENS.button.segmentedItem) + ' font-mono'
+                    }
+                  >
+                    {Math.round(level * 100)}%
+                  </button>
+                ))}
+              </div>
             </div>
           </section>
 
@@ -281,7 +233,7 @@ export function SettingsMenu({
               type="button"
               onClick={() => {
                 onResetHud();
-                setOpen(false);
+                popover.close();
               }}
               title="Reset panel positions, panel choice and opacity"
               className={UI_TOKENS.button.headerAction}

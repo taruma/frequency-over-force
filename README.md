@@ -45,7 +45,19 @@ panel moves.
 
 The default arrangement puts the **reference film top-left**, the script beside it, the inspector
 top-right and the **timeline centred along the bottom edge**. Every window stays draggable and
-resizable; `Reset HUD` in the settings menu restores positions, panel choice and opacity together.
+resizable; `Reset HUD` in the settings menu restores positions, panel choice, master opacity and
+every window's own opacity together.
+
+### Windows
+
+Every window has the same title bar: its icon and name, whatever actions belong to that window
+alone (the script's `Full script`, the film's view toggle and `Replay`), then a **settings** menu
+and a **close** button. The settings menu sets that window's own **opacity** (100 / 80 / 60 / 40 %)
+and offers **Reset window**, which puts it back at its default position and size. Opacity is
+per-window and multiplies with the master HUD opacity from the header, so one window can be dimmed
+without touching the rest; the choice is remembered across reloads. Closing hides the window
+without unmounting it — it comes back from the header settings, from `Show all`, or with `V` for
+the film.
 
 ### Header
 
@@ -58,10 +70,10 @@ A player error chip appears beside the title only while there is an error.
 The **Settings** popover is the single place for everything that is not a camera view:
 
 - **HUD** — show or hide the whole HUD (`H`), choose which panels are displayed (the film is `V`),
-  and set HUD opacity to 100 / 80 / 60 / 40 %. Opacity fades whole panels, text included, so the
-  diorama reads through them. Panel choice and opacity are remembered across reloads. Hiding a
-  panel only stops it painting and taking input — it stays mounted, so the YouTube host is never
-  torn down.
+  and set the **master** opacity for all of them to 100 / 80 / 60 / 40 %. Opacity fades whole panels,
+  text included, so the diorama reads through them; each window's own opacity multiplies with it.
+  Panel choice and opacity are remembered across reloads. Hiding a panel only stops it painting and
+  taking input — it stays mounted, so the YouTube host is never torn down.
 - **3D look** — **Stage**: the **Blueprint** diorama (flat mannequins over the metric floor grid)
   or the **Textured** look, a procedurally painted lecture hall (walnut panelling, three
   chalkboards, desk, banker's lamp, metronome, a stage with an oak nosing, backless benches, a

@@ -23,7 +23,17 @@ import { AppHeader } from '../ui/AppHeader';
 import { CueTimeline } from '../ui/CueTimeline';
 import { FilmPanel } from '../ui/FilmPanel';
 import { HudPanel } from '../ui/HudPanel';
+import type { HudWindowControls } from '../ui/HudWindowMenu';
 import {
+  clearHudPanelSettings,
+  createDefaultPanelSettings,
+  loadHudPanelSettings,
+  saveHudPanelSettings,
+  setHudPanelOpacity,
+  type HudPanelSettingsMap,
+} from '../ui/hudPanelSettings';
+import {
+  HUD_PANEL_LABELS,
   PANEL_MIN,
   TIMELINE_PANEL_H,
   clearHudLayout,
@@ -46,6 +56,7 @@ import {
   type HudRect,
   type HudVisibility,
 } from '../ui/hudLayout';
+import { InspectorIcon, ScriptIcon, TimelineIcon } from '../ui/icons';
 import { ScriptNowPanel } from '../ui/ScriptNowPanel';
 import { ScriptReader } from '../ui/ScriptReader';
 import {
@@ -145,6 +156,19 @@ export function ObservatoryApp() {
   const setOpacityLevel = useCallback((value: number) => {
     saveHudOpacity(value);
     setHudOpacity(value);
+  }, []);
+
+  // Per-window settings: each window owns its opacity, apart from the master HUD opacity.
+  const [panelSettings, setPanelSettings] = useState<HudPanelSettingsMap>(() =>
+    loadHudPanelSettings(),
+  );
+
+  const setPanelOpacity = useCallback((id: HudPanelId, opacity: number) => {
+    setPanelSettings((prev) => {
+      const next = setHudPanelOpacity(prev, id, opacity);
+      if (next !== prev) saveHudPanelSettings(next);
+      return next;
+    });
   }, []);
 
   const loopWindow = useMemo(() => {
@@ -260,10 +284,35 @@ export function ObservatoryApp() {
     [scriptExpanded],
   );
 
+  /** Puts one window back at its default position and size, leaving the others alone. */
+  const resetPanel = useCallback(
+    (id: HudPanelId) => {
+      if (!bounds) return;
+      const rect = createDefaultLayout(bounds)[id];
+      if (id === 'script') commitScript(rect);
+      else commitPanel(id, rect);
+    },
+    [bounds, commitPanel, commitScript],
+  );
+
+  /** The chrome every window shares: its own opacity, reset and close. */
+  const windowControls = useCallback(
+    (id: HudPanelId): HudWindowControls => ({
+      label: HUD_PANEL_LABELS[id],
+      opacity: panelSettings[id].opacity,
+      onSetOpacity: (value) => setPanelOpacity(id, value),
+      onReset: () => resetPanel(id),
+      onClose: () => togglePanel(id),
+    }),
+    [panelSettings, setPanelOpacity, resetPanel, togglePanel],
+  );
+
   const handleResetLayout = useCallback(() => {
     clearHudLayout();
     clearHudVisibility();
     clearHudOpacity();
+    clearHudPanelSettings();
+    setPanelSettings(createDefaultPanelSettings());
     setVisibility(createDefaultVisibility());
     setHudOpacity(createDefaultOpacity());
     if (bounds) setLayout(createDefaultLayout(bounds));
@@ -378,7 +427,9 @@ export function ObservatoryApp() {
               hidden={hudHidden || !visibility.script}
               resizable={!scriptExpanded}
               onCommit={commitScript}
-              title={<span className={UI_TOKENS.layout.sectionTitleMini}>Auteur Script</span>}
+              icon={<ScriptIcon className="h-3.5 w-3.5" />}
+              title="Auteur Script"
+              controls={windowControls('script')}
               actions={
                 <button
                   type="button"
@@ -419,7 +470,9 @@ export function ObservatoryApp() {
               hidden={hudHidden || !visibility.inspector}
               resizable
               onCommit={(next) => commitPanel('inspector', next)}
-              title={<span className={UI_TOKENS.layout.sectionTitleMini}>Inspector</span>}
+              icon={<InspectorIcon className="h-3.5 w-3.5" />}
+              title="Inspector"
+              controls={windowControls('inspector')}
             >
               <ActiveCueInspector
                 dataset={dataset}
@@ -446,7 +499,9 @@ export function ObservatoryApp() {
               minHeight={TIMELINE_PANEL_H}
               hidden={hudHidden || !visibility.timeline}
               onCommit={(next) => commitPanel('timeline', next)}
-              title={<span className={UI_TOKENS.layout.sectionTitleMini}>Timeline</span>}
+              icon={<TimelineIcon className="h-3.5 w-3.5" />}
+              title="Timeline"
+              controls={windowControls('timeline')}
             >
               <CueTimeline
                 dataset={dataset}
@@ -488,7 +543,7 @@ export function ObservatoryApp() {
                 clock.seek(0);
                 if (!clock.isPlaying) clock.togglePlay();
               }}
-              onHide={() => togglePanel('film')}
+              controls={windowControls('film')}
             />
           </div>
         )}

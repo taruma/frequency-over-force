@@ -12,6 +12,9 @@ export const UI_TOKENS = {
       'flex h-[30px] w-[clamp(260px,26vw,360px)] items-center gap-2 rounded-full border border-border-main bg-surface-subtle px-3 shadow-2xs',
     popover:
       'absolute right-0 top-[calc(100%+8px)] z-50 w-[300px] rounded-xl border border-border-main bg-surface p-2 shadow-lg',
+    /** A window's own menu opens inside the window, which clips its overflow. */
+    windowPopover:
+      'absolute right-0 top-[calc(100%+6px)] z-40 w-[200px] cursor-default rounded-lg border border-border-main bg-surface p-2 shadow-lg',
     popoverSection: 'px-1.5 py-1.5',
     popoverLabel: 'px-1 text-[9.5px] font-black uppercase tracking-[0.18em] text-text-faint',
     panel: 'flex min-h-0 min-w-0 flex-col bg-surface text-text-main',
@@ -39,6 +42,10 @@ export const UI_TOKENS = {
       'inline-flex h-[22px] shrink-0 items-center gap-1 rounded-md border border-border-main bg-surface px-1.5 font-mono text-[10px] font-medium text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-main cursor-pointer whitespace-nowrap',
     headerIcon:
       'inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border border-border-main bg-surface text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-main cursor-pointer',
+    headerIconActive:
+      'inline-flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border border-border-main bg-surface-muted text-text-main shadow-inner transition-colors cursor-pointer',
+    menuAction:
+      'w-full cursor-pointer rounded-md px-1.5 py-1 text-left text-[11px] font-medium text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-main',
     miniPillActive:
       'inline-flex items-center gap-1 rounded-md border border-btn-primary-bg bg-btn-primary-bg px-1.5 py-0.5 font-mono text-[10px] font-semibold text-btn-primary-text transition-colors cursor-pointer whitespace-nowrap shrink-0',
     iconPill:

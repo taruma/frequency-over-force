@@ -124,6 +124,33 @@ export function ColumnsIcon(props: IconProps) {
   );
 }
 
+export function ScriptIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="5" y="3.5" width="14" height="17" rx="2" />
+      <path d="M8.5 8h7M8.5 12h7M8.5 16h4.5" />
+    </Icon>
+  );
+}
+
+export function InspectorIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 6.5h10M4 11h6M4 15.5h4" />
+      <circle cx="15.5" cy="14.5" r="3" />
+      <path d="M17.8 16.8 20.5 19.5" />
+    </Icon>
+  );
+}
+
+export function TimelineIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3.5 12h3l2-5 3.5 10 2.5-6 1.5 1h4" />
+    </Icon>
+  );
+}
+
 export function SettingsIcon(props: IconProps) {
   return (
     <Icon {...props}>
