@@ -10,7 +10,6 @@ import {
   findSubStatesForEntity,
 } from '../core/crosslink';
 import type { BoundCue } from '../core/dataset';
-import type { CameraViewMode } from '../core/stage';
 import { FOF_DATASET } from '../generated';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useMediaClock } from '../hooks/useMediaClock';
@@ -18,18 +17,11 @@ import { describeYouTubeError } from '../media/youtubeMediaDriver';
 import type { MediaPlayerError } from '../media/mediaTypes';
 import { useStageFrameLoop } from '../hooks/useStageFrameLoop';
 import { DioramaCanvas } from '../stage/DioramaCanvas';
-import {
-  FIGURE_LOOK_LABELS,
-  STAGE_LOOK_LABELS,
-  toggleFigureLook,
-  toggleStageLook,
-  type FigureLook,
-  type StageLook,
-} from '../stage/textured/stageLook';
+import type { FigureLook, StageLook } from '../stage/textured/stageLook';
 import { ActiveCueInspector } from '../ui/ActiveCueInspector';
+import { AppHeader } from '../ui/AppHeader';
 import { CueTimeline } from '../ui/CueTimeline';
 import { FilmPanel } from '../ui/FilmPanel';
-import { HudVisibilityMenu } from '../ui/HudVisibilityMenu';
 import { HudPanel } from '../ui/HudPanel';
 import {
   PANEL_MIN,
@@ -54,7 +46,6 @@ import {
   type HudRect,
   type HudVisibility,
 } from '../ui/hudLayout';
-import { CameraIcon, EyeIcon, EyeOffIcon, FilmIcon, OrbitIcon, RouteIcon } from '../ui/icons';
 import { ScriptNowPanel } from '../ui/ScriptNowPanel';
 import { ScriptReader } from '../ui/ScriptReader';
 import {
@@ -66,17 +57,6 @@ import {
 import { UI_TOKENS } from '../ui/tokens';
 import { TransportBar } from '../ui/TransportBar';
 import { useHudAutoHide } from '../ui/useHudAutoHide';
-
-const CAMERA_MODES: ReadonlyArray<{
-  mode: CameraViewMode;
-  label: string;
-  shortcut: string;
-  Icon: typeof RouteIcon;
-}> = [
-  { mode: 'scripted', label: 'Scripted', shortcut: '1', Icon: RouteIcon },
-  { mode: 'free', label: 'Free Orbit', shortcut: '2', Icon: OrbitIcon },
-  { mode: 'stage-pov', label: 'Stage POV', shortcut: '3', Icon: CameraIcon },
-];
 
 export function ObservatoryApp() {
   const dataset = FOF_DATASET;
@@ -136,21 +116,15 @@ export function ObservatoryApp() {
 
   // 3D stage look: blueprint diorama (default) or the procedurally textured set.
   const [stageLook, setStageLook] = useState<StageLook>(() => loadStageLook());
-  const toggleLook = useCallback(() => {
-    setStageLook((prev) => {
-      const next = toggleStageLook(prev);
-      saveStageLook(next);
-      return next;
-    });
+  const chooseStageLook = useCallback((look: StageLook) => {
+    setStageLook(look);
+    saveStageLook(look);
   }, []);
   // Characters: blueprint mannequins (default) or the procedurally textured figures.
   const [figureLook, setFigureLook] = useState<FigureLook>(() => loadFigureLook());
-  const toggleFigures = useCallback(() => {
-    setFigureLook((prev) => {
-      const next = toggleFigureLook(prev);
-      saveFigureLook(next);
-      return next;
-    });
+  const chooseFigureLook = useCallback((look: FigureLook) => {
+    setFigureLook(look);
+    saveFigureLook(look);
   }, []);
   const { hudAwake } = useHudAutoHide(clock.isPlaying);
 
@@ -332,6 +306,11 @@ export function ObservatoryApp() {
 
   const activeShot = snapshot.frame.activeShot;
   const clockState = clock.isReady ? (clock.isPlaying ? 'playing' : 'paused') : 'loading player';
+  // Clock telemetry moved out of the bar and into the settings popover, next to the controls it describes.
+  const statusLine = {
+    clock: clock.sourceKind + ' · ' + clockState,
+    activity: activeCueIds.size + ' cues · ' + activeSubStateIds.size + ' sub-states',
+  };
   const hudHidden = !hudEnabled || !hudAwake;
   const scriptRect =
     layout && bounds
@@ -342,129 +321,28 @@ export function ObservatoryApp() {
 
   return (
     <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-app text-text-main">
-      <header className={UI_TOKENS.layout.appHeader}>
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span
-            aria-hidden="true"
-            className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-xl border border-border-main bg-surface-subtle font-mono text-[11px] font-bold tracking-tight text-text-main shadow-2xs"
-          >
-            FoF
-          </span>
-          <div className="flex min-w-0 flex-col leading-tight">
-            <span className="truncate font-serif text-sm font-bold tracking-tight text-text-main">
-              Frequency Over Force
-            </span>
-            <span className="truncate text-[9.5px] font-semibold uppercase tracking-[0.18em] text-text-faint">
-              Playback Observatory
-            </span>
-          </div>
-
-          <span aria-hidden="true" className="mx-1 h-3.5 w-px shrink-0 bg-border-main" />
-
-          <span className={UI_TOKENS.chip.monoStrong}>{activeShot?.id ?? 'no shot'}</span>
-          <span className="hidden min-w-0 truncate text-xs text-text-muted xl:inline">
-            {activeShot?.label ?? 'no active shot'}
-          </span>
-          <span className={UI_TOKENS.chip.mono + ' hidden lg:inline-flex'}>
-            {clock.sourceKind} · {clockState}
-          </span>
-          {hudPlayerError && (
-            <span
-              className={
-                UI_TOKENS.chip.mono +
-                ' hidden lg:inline-flex border-danger-border bg-danger-bg text-danger'
-              }
-            >
-              player error {hudPlayerError.code}
-            </span>
-          )}
-          <span className={UI_TOKENS.chip.mono + ' hidden 2xl:inline-flex'}>
-            {activeCueIds.size} cues · {activeSubStateIds.size} sub-states
-          </span>
-        </div>
-
-        <div role="tablist" aria-label="Camera mode" className={UI_TOKENS.button.segmentedGroup}>
-          {CAMERA_MODES.map(({ mode, label, shortcut, Icon }) => (
-            <button
-              key={mode}
-              type="button"
-              role="tab"
-              aria-selected={loop.cameraMode === mode}
-              title={label + ' (' + shortcut + ')'}
-              onClick={() => loop.setCameraMode(mode)}
-              className={
-                loop.cameraMode === mode
-                  ? UI_TOKENS.button.segmentedItemActive
-                  : UI_TOKENS.button.segmentedItem
-              }
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0 text-text-faint" />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="flex shrink-0 items-center justify-end gap-1.5">
-          <button
-            type="button"
-            onClick={toggleLook}
-            aria-pressed={stageLook === 'textured'}
-            title="Switch the 3D stage between the blueprint diorama and the textured lecture hall"
-            className={UI_TOKENS.button.miniPill + ' hidden md:inline-flex'}
-          >
-            Stage: {STAGE_LOOK_LABELS[stageLook]}
-          </button>
-
-          <button
-            type="button"
-            onClick={toggleFigures}
-            aria-pressed={figureLook === 'textured'}
-            title="Switch the characters between the blueprint mannequins and the textured figures"
-            className={UI_TOKENS.button.miniPill + ' hidden md:inline-flex'}
-          >
-            Figures: {FIGURE_LOOK_LABELS[figureLook]}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleResetLayout}
-            title="Reset HUD panel positions and visibility"
-            className={UI_TOKENS.button.miniPill + ' hidden md:inline-flex'}
-          >
-            Reset HUD
-          </button>
-
-          <HudVisibilityMenu
-            visibility={visibility}
-            onTogglePanel={togglePanel}
-            onShowAll={showAllPanels}
-            opacity={hudOpacity}
-            onSetOpacity={setOpacityLevel}
-          />
-
-          <button
-            type="button"
-            onClick={() => togglePanel('film')}
-            aria-pressed={visibility.film}
-            title="Toggle the reference film (V)"
-            aria-label="Toggle the reference film"
-            className={visibility.film ? UI_TOKENS.button.iconPillActive : UI_TOKENS.button.iconPill}
-          >
-            <FilmIcon className="h-3.5 w-3.5" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setHudEnabled((enabled) => !enabled)}
-            aria-pressed={hudEnabled}
-            title="Toggle the HUD (H)"
-            aria-label="Toggle the HUD"
-            className={hudEnabled ? UI_TOKENS.button.iconPillActive : UI_TOKENS.button.iconPill}
-          >
-            {hudEnabled ? <EyeIcon className="h-3.5 w-3.5" /> : <EyeOffIcon className="h-3.5 w-3.5" />}
-          </button>
-        </div>
-      </header>
+      <AppHeader
+        shot={activeShot}
+        shotCount={dataset.shots.length}
+        cameraMode={loop.cameraMode}
+        onSetCameraMode={loop.setCameraMode}
+        playerError={hudPlayerError}
+        settings={{
+          hudEnabled,
+          onToggleHud: () => setHudEnabled((enabled) => !enabled),
+          visibility,
+          onTogglePanel: togglePanel,
+          onShowAll: showAllPanels,
+          opacity: hudOpacity,
+          onSetOpacity: setOpacityLevel,
+          stageLook,
+          onSetStageLook: chooseStageLook,
+          figureLook,
+          onSetFigureLook: chooseFigureLook,
+          onResetHud: handleResetLayout,
+          status: statusLine,
+        }}
+      />
 
       <div ref={stageRef} className="relative min-h-0 flex-1 overflow-hidden bg-app">
         <div className="absolute inset-0">

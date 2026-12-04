@@ -45,28 +45,38 @@ panel moves.
 
 The default arrangement puts the **reference film top-left**, the script beside it, the inspector
 top-right and the **timeline centred along the bottom edge**. Every window stays draggable and
-resizable, and `Reset HUD` restores both the positions and the panel choice.
+resizable; `Reset HUD` in the settings menu restores positions, panel choice and opacity together.
 
-The **Panels** menu in the header (the `4/4` button) chooses which HUD panels are displayed, and
-the choice is remembered across reloads. Hiding a panel only stops it painting and taking input —
-it stays mounted, so the YouTube host is never torn down. `H` still hides the whole HUD and `V`
-the film.
+### Header
 
-The same menu sets **HUD opacity** to 100 / 80 / 60 / 40 %. It fades whole panels, text included, so
-the diorama reads through them; the level is remembered across reloads, and `Reset HUD` restores
-positions, panel choice and opacity together.
+The 48px bar has three zones: the title on the left, the **active shot** as its own detached
+readout in the middle (`SHOT 02/16 · OTS · Mark — Spikes`, where the framing type is lifted from
+the shot's own label), and the controls on the right. The controls are the **camera view** switch
+(Scripted / Free Orbit / Stage POV, each showing its `1` `2` `3` key) and one **Settings** button.
+A player error chip appears beside the title only while there is an error.
 
-The header's **Stage** button switches the 3D stage between the **Blueprint** diorama (flat
-mannequins over the metric floor grid) and the **Textured** look — a procedurally painted lecture
-hall (walnut panelling, three chalkboards, desk, banker's lamp, metronome, a stage with an oak nosing, backless benches, a panelled door and a suspended light)
-built from the score's own dimensions. No image files are shipped: every surface is painted at
-runtime from fixed seeds.
+The **Settings** popover is the single place for everything that is not a camera view:
 
-The **Figures** button beside it does the same for the two characters, independently of the stage:
-**Blueprint** mannequins, or **Textured** figures painted in code like the set (Mark in a navy shirt
-with rolled sleeves and grey trousers, Robert in a maroon sweater with glasses). Floor marks stay
-blueprint in every combination, both choices are remembered across reloads, and blocking, cameras
-and the clock are untouched.
+- **HUD** — show or hide the whole HUD (`H`), choose which panels are displayed (the film is `V`),
+  and set HUD opacity to 100 / 80 / 60 / 40 %. Opacity fades whole panels, text included, so the
+  diorama reads through them. Panel choice and opacity are remembered across reloads. Hiding a
+  panel only stops it painting and taking input — it stays mounted, so the YouTube host is never
+  torn down.
+- **3D look** — **Stage**: the **Blueprint** diorama (flat mannequins over the metric floor grid)
+  or the **Textured** look, a procedurally painted lecture hall (walnut panelling, three
+  chalkboards, desk, banker's lamp, metronome, a stage with an oak nosing, backless benches, a
+  panelled door and a suspended light) built from the score's own dimensions. **Figures**: the
+  same choice for the two characters, independently of the stage — **Blueprint** mannequins, or
+  **Textured** figures painted in code like the set (Mark in a navy shirt with rolled sleeves and
+  grey trousers, Robert in a maroon sweater with glasses). Floor marks stay blueprint in every
+  combination, both choices are remembered across reloads, and blocking, cameras and the clock are
+  untouched. No image files are shipped: every surface is painted at runtime from fixed seeds.
+- **Footer** — the clock status (`youtube · playing`, active cue and Sub-State counts) and
+  `Reset HUD`.
+
+While the popover has focus its controls own the keyboard: Space and Enter activate the focused
+control instead of reaching the global play shortcut, Escape closes it and returns focus to the
+button, and tabbing out closes it.
 
 The reference film window's header carries a **view toggle** (`Stage POV` / `Scripted`, switching
 between the stage camera and the scripted camera), **Replay** (back to the start, then play) and

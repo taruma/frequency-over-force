@@ -31,6 +31,14 @@ export const HUD_PANEL_LABELS: Readonly<Record<HudPanelId, string>> = {
   film: 'Reference film',
 };
 
+/** One-word labels for the compact panel toggles; the full name stays the accessible name. */
+export const HUD_PANEL_SHORT_LABELS: Readonly<Record<HudPanelId, string>> = {
+  script: 'Script',
+  inspector: 'Inspector',
+  timeline: 'Timeline',
+  film: 'Film',
+};
+
 /** Which panels the user has chosen to display. */
 export type HudVisibility = Record<HudPanelId, boolean>;
 
