@@ -1,8 +1,8 @@
 // Adapted from stageflow/stageplay src/stage/dioramaTheme.ts (read-only reference).
 /**
  * Theme color mapping for the 3D WebGL Diorama Canvas.
- * Frequency Over Force ships a single fixed dark theme (Dark Obsidian Studio), so the
- * canvas, fog and metric grid palette resolve to the 'dark' branch with zero extra
+ * Frequency Over Force ships a single fixed light theme (ScriptFlow Warm Stone), so the
+ * canvas, fog and metric grid palette resolve to the 'light' branch with zero extra
  * WebGL draw calls or shader passes.
  */
 
@@ -19,12 +19,14 @@ export interface DioramaThemeColors {
   floorColor: string;
   floorOpacity: number;
   borderOpacity: number;
+  /** Ground ring that marks the currently selected entity. */
+  selectionRing: string;
 }
 
 /**
  * The single fixed theme category used by the Frequency Over Force diorama.
  */
-export const DIORAMA_THEME_CATEGORY: AppThemeCategory = 'dark';
+export const DIORAMA_THEME_CATEGORY: AppThemeCategory = 'light';
 
 export function getDioramaThemeColors(
   category: AppThemeCategory = DIORAMA_THEME_CATEGORY
@@ -41,6 +43,7 @@ export function getDioramaThemeColors(
       floorColor: '#faf7f0',
       floorOpacity: 0.95,
       borderOpacity: 0.65,
+      selectionRing: '#b45309',
     };
   }
 
@@ -56,6 +59,7 @@ export function getDioramaThemeColors(
       floorColor: '#171514',
       floorOpacity: 0.92,
       borderOpacity: 0.35,
+      selectionRing: '#fbbf24',
     };
   }
 
@@ -63,13 +67,14 @@ export function getDioramaThemeColors(
   return {
     bg: '#f5f5f4',
     fog: '#f5f5f4',
-    gridCell: '#e7e5e4',
-    gridSection: '#d6d3d1',
+    gridCell: '#e1dedb',
+    gridSection: '#cbc6c1',
     borderLine: '#78716c',
     axisLine: '#a8a29e',
     ringColor: '#78716c',
     floorColor: '#ffffff',
     floorOpacity: 0.95,
     borderOpacity: 0.65,
+    selectionRing: '#d97706',
   };
 }

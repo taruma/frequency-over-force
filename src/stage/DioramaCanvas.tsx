@@ -124,7 +124,7 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
   selectedEntityId = null,
   focusRequest = null,
 }) => {
-  const themeColors = useMemo(() => getDioramaThemeColors('dark'), []);
+  const themeColors = useMemo(() => getDioramaThemeColors(), []);
   const glConfig = useMemo(() => resolveDioramaGlOptions(), []);
   const dpr = useMemo<[number, number]>(() => [1, 1.5], []);
 

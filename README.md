@@ -27,6 +27,48 @@ npm run build      # compile + typecheck + vite build
 Append `?clock=procedural` to the URL to run on the procedural clock (offline / headless
 verification). The YouTube embed mounts only when the YouTube clock is used.
 
+Append `?playerError=<code>` (for example `?playerError=153`) to preview the HUD's player-error
+state without a live player failure: the film window shows the code and its explanation over the
+picture and the header carries a `player error <code>` chip. Both can be dismissed, and the
+YouTube host underneath is never unmounted.
+
+## Layout: the diorama is the app
+
+The 3D stage fills the whole viewport under a 48px header. Everything else is a HUD layer of
+draggable windows floating above it — the WebGL canvas is never resized or re-rendered when a
+panel moves.
+
+- **Auteur Script** — the compact now-line (only the Macro-States firing right now); `Full script`
+  expands the whole reader in place.
+- **Inspector** — active cues, stage-camera optics and the selected entity.
+- **Timeline** — transport, shot bands and the five cue tracks.
+
+The default arrangement puts the **reference film top-left**, the script beside it, the inspector
+top-right and the **timeline centred along the bottom edge**. Every window stays draggable and
+resizable, and `Reset HUD` restores both the positions and the panel choice.
+
+The **Panels** menu in the header (the `4/4` button) chooses which HUD panels are displayed, and
+the choice is remembered across reloads. Hiding a panel only stops it painting and taking input —
+it stays mounted, so the YouTube host is never torn down. `H` still hides the whole HUD and `V`
+the film.
+
+The same menu sets **HUD opacity** to 100 / 80 / 60 / 40 %. It fades whole panels, text included, so
+the diorama reads through them; the level is remembered across reloads, and `Reset HUD` restores
+positions, panel choice and opacity together.
+
+The reference film window's header carries a **view toggle** (`Stage POV` / `Scripted`, switching
+between the stage camera and the scripted camera), **Replay** (back to the start, then play) and
+the hide button. Their labels collapse to icons when the window is narrower than 360px, and every
+panel shares the same 32px header.
+- **Reference film** — always floating; drag by its title bar, resize from the bottom-right corner
+  (16:9 locked). The YouTube iframe is never unmounted.
+
+While playing, the three text panels fade out after ~2.6s without pointer or key activity and
+return on any input or on pause; the film window stays visible so you can keep comparing. Panel
+positions and sizes persist in `localStorage`; `Reset HUD` restores the default arrangement.
+The app is desktop-only: on a narrow or touch viewport it renders a notice with a copyable link
+instead of mounting the stage.
+
 ## Keyboard shortcuts
 
 | Key | Action |
@@ -35,8 +77,8 @@ verification). The YouTube embed mounts only when the YouTube clock is used.
 | `[` / `]` | Frame step ∓1/30s (pauses playback) |
 | `←` / `→` | Seek ∓1s (`Shift` for ∓5s) |
 | `1` / `2` / `3` | Scripted Observer / Free Orbit / Stage Cam POV |
-| `V` | Cycle the film layout: Dock → Float → Hide |
-| `H` | Toggle the stage HUD |
+| `V` | Show / hide the floating reference film |
+| `H` | Show / hide the HUD panels |
 
 All single-key shortcuts are ignored while typing in an `<input>`, `<textarea>`,
 `<select>` or contenteditable node, and when Ctrl/Alt/Meta is held.
@@ -54,7 +96,8 @@ src/
   media/                MediaClockDriver: YouTube + procedural drivers, pure clock math
   hooks/                useMediaClock, useStageFrameLoop, usePlayheadLoop, useKeyboardShortcuts
   stage/                React Three Fiber diorama (trimmed port)
-  ui/                   YouTube viewport, script reader, cue timeline, inspector
+  ui/                   HUD panels (script now-line + reader, inspector, timeline, film window),
+                        draggable panel primitive, layout store, desktop gate, design tokens
   generated/            fofDataset.json — emitted by `npm run compile`
 data/source/            the three vendored source assets
 ```
@@ -106,8 +149,13 @@ results: `tsc` 0 errors, `oxlint` 0 errors, `vitest` all green, `vite build` cle
 - **YouTube playback is unverified in the in-app browser.** The embed mounts, reports ready and
   persists across every layout and camera-mode change, but the video does not start there — even
   with a direct click inside the iframe. Re-check in a normal desktop browser.
+- **Silent stalls are not surfaced.** Only real player error events reach the HUD. If the player
+  accepts a play command, buffers and then drops back to unstarted without an error code (what the
+  in-app browser does), the HUD still reads `paused` and shows nothing.
 - The stage layer is deliberately trimmed: no entity labels, trails, DoF bokeh, camera presets or
-  rig mount/tether. All entities are always visible and the theme is fixed dark.
+  rig mount/tether. All entities are always visible and the theme is fixed light (ScriptFlow
+  Warm Stone).
+- Desktop only: there is no mobile or tablet layout, only a notice with a placeholder link.
 - The SceneFlow lead/lag decision (`SPEC.md` §5.3 item 4) is still open: the dataset stores raw
   `startTime`/`endTime` **plus** the verbatim `settings` block, and nothing applies offsets yet.
 - The film is `68.5s` while YouTube reports a `69s` container; seeks clamp to `68.5` and playback

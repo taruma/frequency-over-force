@@ -25,6 +25,21 @@ export const YT_PLAYER_STATE = {
   CUED: 5,
 } as const;
 
+/** YouTube IFrame API error codes, mapped to text the HUD can show. */
+export const YOUTUBE_ERROR_MESSAGES: Readonly<Record<number, string>> = {
+  2: 'The video ID is invalid.',
+  5: 'The HTML5 player could not play this video.',
+  100: 'The video was not found or was removed.',
+  101: 'The owner does not allow this video to be embedded.',
+  150: 'The owner does not allow this video to be embedded.',
+  153: 'The player configuration is invalid for this page (missing referrer or origin).',
+};
+
+/** Human-readable explanation for a YouTube player error code. */
+export function describeYouTubeError(code: number): string {
+  return YOUTUBE_ERROR_MESSAGES[code] ?? 'The player reported an unknown error.';
+}
+
 /** The subset of the YouTube player instance this driver relies on. */
 export interface YouTubePlayerHandle {
   playVideo(): void;
@@ -47,6 +62,7 @@ export interface YouTubePlayerFactoryParams {
   onReady: () => void;
   onStateChange: (state: number) => void;
   onPlaybackRateChange: (rate: number) => void;
+  onError: (code: number) => void;
 }
 
 /**
@@ -77,6 +93,7 @@ interface YTWindow extends Window {
           onReady?: () => void;
           onStateChange?: (event: { data: number }) => void;
           onPlaybackRateChange?: (event: { data: number }) => void;
+          onError?: (event: { data: number }) => void;
         };
       },
     ) => YouTubePlayerHandle;
@@ -156,6 +173,7 @@ function createDefaultYouTubePlayer(
       onReady: () => params.onReady(),
       onStateChange: (ev) => params.onStateChange(ev.data),
       onPlaybackRateChange: (ev) => params.onPlaybackRateChange(Number(ev.data)),
+      onError: (ev) => params.onError(Number(ev.data)),
     },
   });
 }
@@ -224,6 +242,7 @@ export class YouTubeMediaDriver implements MediaClockDriver {
         onReady: () => this.handleReady(),
         onStateChange: (state) => this.handleStateChange(state),
         onPlaybackRateChange: (rate) => this.handleRateChange(rate),
+        onError: (code) => this.handleError(code),
       });
     } catch {
       this.player = null;
@@ -330,6 +349,19 @@ export class YouTubeMediaDriver implements MediaClockDriver {
       this.callbacks.onPlayStateChange?.(false);
       this.callbacks.onEnded?.();
     }
+  }
+
+  /** A player error means nothing is playing; never let the HUD claim otherwise. */
+  private handleError(code: number): void {
+    if (this.destroyed) return;
+    this.clock = {
+      ...this.clock,
+      playing: false,
+      buffering: false,
+      driftRateScale: 1.0,
+    };
+    this.callbacks.onPlayStateChange?.(false);
+    this.callbacks.onError?.({ code, message: describeYouTubeError(code) });
   }
 
   private handleRateChange(rate: number): void {

@@ -3,11 +3,13 @@ import {
   classifyMediaSource,
   extractYouTubeId,
   type MediaClockStateCallbacks,
+  type MediaPlayerError,
 } from '../src/media/mediaTypes';
 import { ProceduralMediaDriver } from '../src/media/proceduralMediaDriver';
 import {
   YT_PLAYER_STATE,
   YouTubeMediaDriver,
+  describeYouTubeError,
   type YouTubePlayerFactory,
   type YouTubePlayerFactoryParams,
   type YouTubePlayerHandle,
@@ -24,6 +26,7 @@ interface FakeYouTubePlayer extends YouTubePlayerHandle {
   emitState: (state: number) => void;
   emitReady: () => void;
   emitRate: (rate: number) => void;
+  emitError: (code: number) => void;
 }
 
 function createFakePlayer(duration: number = FILM_DURATION_SEC): {
@@ -43,6 +46,7 @@ function createFakePlayer(duration: number = FILM_DURATION_SEC): {
     emitState: (state: number) => params?.onStateChange(state),
     emitReady: () => params?.onReady(),
     emitRate: (rate: number) => params?.onPlaybackRateChange(rate),
+    emitError: (code: number) => params?.onError(code),
     playVideo: () => {},
     pauseVideo: () => {},
     seekTo: (seconds: number) => {
@@ -207,7 +211,7 @@ describe('ProceduralMediaDriver', () => {
 });
 
 describe('YouTubeMediaDriver with an injected fake player', () => {
-  function createDriver() {
+  function createDriver(extra: MediaClockStateCallbacks = {}) {
     let nowMs = 1000;
     const { player, factory, mountCount } = createFakePlayer();
     const playStates: boolean[] = [];
@@ -219,6 +223,7 @@ describe('YouTubeMediaDriver with an injected fake player', () => {
       onEnded: () => {
         ended += 1;
       },
+      ...extra,
     };
     const driver = new YouTubeMediaDriver(
       {} as unknown as HTMLElement,
@@ -339,5 +344,43 @@ describe('YouTubeMediaDriver with an injected fake player', () => {
     expect(driver.getPlaybackRate()).toBe(1.5);
     driver.setPlaybackRate(8);
     expect(driver.getPlaybackRate()).toBe(2);
+  });
+
+  it('surfaces a player error and stops claiming playback', () => {
+    const errors: MediaPlayerError[] = [];
+    const { driver, player, playStates } = createDriver({
+      onError: (error) => errors.push(error),
+    });
+
+    player.emitState(YT_PLAYER_STATE.PLAYING);
+    player.emitError(150);
+
+    expect(errors).toEqual([
+      { code: 150, message: 'The owner does not allow this video to be embedded.' },
+    ]);
+    expect(driver.isPlaying()).toBe(false);
+    expect(playStates).toEqual([true, false]);
+  });
+
+  it('keeps unknown error codes readable', () => {
+    const errors: MediaPlayerError[] = [];
+    const { driver, player } = createDriver({ onError: (error) => errors.push(error) });
+
+    player.emitError(999);
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]?.code).toBe(999);
+    expect(errors[0]?.message).toContain('unknown');
+    expect(driver.isPlaying()).toBe(false);
+  });
+});
+
+describe('describeYouTubeError', () => {
+  it('explains the codes the HUD can meet', () => {
+    expect(describeYouTubeError(2)).toContain('video ID');
+    expect(describeYouTubeError(100)).toContain('not found');
+    expect(describeYouTubeError(101)).toContain('embedded');
+    expect(describeYouTubeError(153)).toContain('referrer');
+    expect(describeYouTubeError(42)).toBe('The player reported an unknown error.');
   });
 });

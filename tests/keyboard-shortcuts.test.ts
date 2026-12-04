@@ -43,7 +43,7 @@ describe('keyboard shortcuts (Phase 5 gate)', () => {
       kind: 'camera-mode',
       mode: 'stage-pov',
     });
-    expect(resolveShortcut(event({ key: 'v' }))).toEqual({ kind: 'cycle-video-variant' });
+    expect(resolveShortcut(event({ key: 'v' }))).toEqual({ kind: 'toggle-film' });
     expect(resolveShortcut(event({ key: 'H' }))).toEqual({ kind: 'toggle-hud' });
   });
 

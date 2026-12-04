@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { findActiveCues, findActiveSubStateIds } from '../core/cues';
 import {
   buildEntityTelemetry,
@@ -14,26 +14,54 @@ import type { CameraViewMode } from '../core/stage';
 import { FOF_DATASET } from '../generated';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { useMediaClock } from '../hooks/useMediaClock';
+import { describeYouTubeError } from '../media/youtubeMediaDriver';
+import type { MediaPlayerError } from '../media/mediaTypes';
 import { useStageFrameLoop } from '../hooks/useStageFrameLoop';
 import { DioramaCanvas } from '../stage/DioramaCanvas';
 import { ActiveCueInspector } from '../ui/ActiveCueInspector';
 import { CueTimeline } from '../ui/CueTimeline';
-import { formatTimecode } from '../ui/format';
+import { FilmPanel } from '../ui/FilmPanel';
+import { HudVisibilityMenu } from '../ui/HudVisibilityMenu';
+import { HudPanel } from '../ui/HudPanel';
+import {
+  PANEL_MIN,
+  TIMELINE_PANEL_H,
+  clearHudLayout,
+  clearHudOpacity,
+  clearHudVisibility,
+  clampLayout,
+  createDefaultLayout,
+  createDefaultOpacity,
+  createDefaultVisibility,
+  loadHudLayout,
+  loadHudOpacity,
+  loadHudVisibility,
+  saveHudLayout,
+  saveHudOpacity,
+  saveHudVisibility,
+  scriptExpandedRect,
+  type HudBounds,
+  type HudLayout,
+  type HudPanelId,
+  type HudRect,
+  type HudVisibility,
+} from '../ui/hudLayout';
+import { CameraIcon, EyeIcon, EyeOffIcon, FilmIcon, OrbitIcon, RouteIcon } from '../ui/icons';
+import { ScriptNowPanel } from '../ui/ScriptNowPanel';
 import { ScriptReader } from '../ui/ScriptReader';
-import { YouTubeViewport, type YouTubeViewportVariant } from '../ui/YouTubeViewport';
+import { UI_TOKENS } from '../ui/tokens';
+import { TransportBar } from '../ui/TransportBar';
+import { useHudAutoHide } from '../ui/useHudAutoHide';
 
-const CAMERA_MODES: ReadonlyArray<{ mode: CameraViewMode; label: string }> = [
-  { mode: 'scripted', label: 'Scripted' },
-  { mode: 'free', label: 'Free Orbit' },
-  { mode: 'stage-pov', label: 'Stage POV' },
-];
-
-const PLAYBACK_RATES: readonly number[] = [0.5, 1, 1.5];
-
-const VIDEO_VARIANTS: ReadonlyArray<{ variant: YouTubeViewportVariant; label: string }> = [
-  { variant: 'docked', label: 'Dock' },
-  { variant: 'floating', label: 'Float' },
-  { variant: 'hidden', label: 'Hide' },
+const CAMERA_MODES: ReadonlyArray<{
+  mode: CameraViewMode;
+  label: string;
+  shortcut: string;
+  Icon: typeof RouteIcon;
+}> = [
+  { mode: 'scripted', label: 'Scripted', shortcut: '1', Icon: RouteIcon },
+  { mode: 'free', label: 'Free Orbit', shortcut: '2', Icon: OrbitIcon },
+  { mode: 'stage-pov', label: 'Stage POV', shortcut: '3', Icon: CameraIcon },
 ];
 
 export function ObservatoryApp() {
@@ -45,25 +73,73 @@ export function ObservatoryApp() {
     [],
   );
 
+  // Verification switch: ?playerError=<code> shows the HUD error state without a live failure.
+  const debugPlayerError = useMemo<MediaPlayerError | null>(() => {
+    const raw = new URLSearchParams(window.location.search).get('playerError');
+    if (!raw) return null;
+    const code = Number(raw);
+    return Number.isFinite(code) ? { code, message: describeYouTubeError(code) } : null;
+  }, []);
+
   // The loop is created after the clock, so time jumps route through a ref.
   const loopRef = useRef<{ syncNow: () => void } | null>(null);
   const handleTimeJump = useCallback(() => {
     loopRef.current?.syncNow();
   }, []);
 
+  // The film host node is state, not a plain ref: the clock must know when the
+  // HUD has actually mounted it before it chooses its driver.
+  const [filmHost, setFilmHost] = useState<HTMLDivElement | null>(null);
+  const handleFilmHost = useCallback((el: HTMLDivElement | null) => setFilmHost(el), []);
+
   const clock = useMediaClock({
     youtubeId: dataset.film.youtubeId,
     durationSec: dataset.film.durationSec,
+    container: filmHost,
     forceProcedural,
     onTimeJump: handleTimeJump,
   });
 
-  const [videoVariant, setVideoVariant] = useState<YouTubeViewportVariant>('docked');
-  const [hudVisible, setHudVisible] = useState(true);
+  // A new player error always reappears; only the exact one the user dismissed stays hidden.
+  const [dismissedError, setDismissedError] = useState<MediaPlayerError | null>(null);
+  const activePlayerError = debugPlayerError ?? clock.playerError;
+  const hudPlayerError =
+    activePlayerError && dismissedError !== activePlayerError ? activePlayerError : null;
+
   const [selectedEntityId, setSelectedEntityId] = useState<string | null>(null);
   const [loopCueId, setLoopCueId] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ entityId: string; seq: number } | null>(null);
   const focusSeqRef = useRef(0);
+
+  // HUD state: layout rectangles, visibility and the script reader's size.
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [bounds, setBounds] = useState<HudBounds | null>(null);
+  const [layout, setLayout] = useState<HudLayout | null>(() => loadHudLayout());
+  const [hudEnabled, setHudEnabled] = useState(true);
+  const [visibility, setVisibility] = useState<HudVisibility>(() => loadHudVisibility());
+  const [hudOpacity, setHudOpacity] = useState<number>(() => loadHudOpacity());
+  const [scriptExpanded, setScriptExpanded] = useState(false);
+
+  const { hudAwake } = useHudAutoHide(clock.isPlaying);
+
+  const togglePanel = useCallback((id: HudPanelId) => {
+    setVisibility((prev) => {
+      const next = { ...prev, [id]: !prev[id] };
+      saveHudVisibility(next);
+      return next;
+    });
+  }, []);
+
+  const showAllPanels = useCallback(() => {
+    const next = createDefaultVisibility();
+    saveHudVisibility(next);
+    setVisibility(next);
+  }, []);
+
+  const setOpacityLevel = useCallback((value: number) => {
+    saveHudOpacity(value);
+    setHudOpacity(value);
+  }, []);
 
   const loopWindow = useMemo(() => {
     if (!loopCueId) return null;
@@ -132,6 +208,61 @@ export function ObservatoryApp() {
     [dataset, selectedEntityId, snapshot.frame],
   );
 
+  // Measure the stage region; panel rectangles are stored in its pixel space.
+  useLayoutEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      setBounds({ w: Math.round(rect.width), h: Math.round(rect.height) });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Keep every panel inside the stage after a window resize.
+  useLayoutEffect(() => {
+    if (!bounds) return;
+    setLayout((prev) => clampLayout(prev ?? createDefaultLayout(bounds), bounds));
+  }, [bounds]);
+
+  const commitPanel = useCallback((id: HudPanelId, next: HudRect) => {
+    setLayout((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, [id]: next };
+      saveHudLayout(updated);
+      return updated;
+    });
+  }, []);
+
+  const commitScript = useCallback(
+    (next: HudRect) => {
+      setLayout((prev) => {
+        if (!prev) return prev;
+        // While expanded the panel borrows its size from the expanded rect; only
+        // the position the user dragged to is persisted.
+        const updated = {
+          ...prev,
+          script: scriptExpanded ? { ...prev.script, x: next.x, y: next.y } : next,
+        };
+        saveHudLayout(updated);
+        return updated;
+      });
+    },
+    [scriptExpanded],
+  );
+
+  const handleResetLayout = useCallback(() => {
+    clearHudLayout();
+    clearHudVisibility();
+    clearHudOpacity();
+    setVisibility(createDefaultVisibility());
+    setHudOpacity(createDefaultOpacity());
+    if (bounds) setLayout(createDefaultLayout(bounds));
+  }, [bounds]);
+
   const handlePlayCue = (cue: BoundCue) => {
     setLoopCueId(null);
     clock.seek(cue.startTime);
@@ -158,12 +289,8 @@ export function ObservatoryApp() {
       if (driver) clock.seek(driver.getCurrentTime() + deltaSec);
     },
     onSetCameraMode: loop.setCameraMode,
-    onCycleVideoVariant: () => {
-      setVideoVariant((current) =>
-        current === 'docked' ? 'floating' : current === 'floating' ? 'hidden' : 'docked',
-      );
-    },
-    onToggleHud: () => setHudVisible((visible) => !visible),
+    onToggleFilm: () => togglePanel('film'),
+    onToggleHud: () => setHudEnabled((enabled) => !enabled),
   });
 
   const handleSelectSubState = (subStateId: string) => {
@@ -171,10 +298,124 @@ export function ObservatoryApp() {
     if (cue) clock.seek(cue.startTime);
   };
 
+  const activeShot = snapshot.frame.activeShot;
+  const clockState = clock.isReady ? (clock.isPlaying ? 'playing' : 'paused') : 'loading player';
+  const hudHidden = !hudEnabled || !hudAwake;
+  const scriptRect =
+    layout && bounds
+      ? scriptExpanded
+        ? scriptExpandedRect(layout.script, bounds)
+        : layout.script
+      : null;
+
   return (
-    <div className="grid h-screen grid-rows-[minmax(0,1fr)_13rem] overflow-hidden bg-slate-950 text-slate-100">
-      <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_24rem_22rem]">
-        <section className="relative min-h-0 min-w-0">
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-app text-text-main">
+      <header className={UI_TOKENS.layout.appHeader}>
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          <span
+            aria-hidden="true"
+            className="inline-flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-xl border border-border-main bg-surface-subtle font-mono text-[11px] font-bold tracking-tight text-text-main shadow-2xs"
+          >
+            FoF
+          </span>
+          <div className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate font-serif text-sm font-bold tracking-tight text-text-main">
+              Frequency Over Force
+            </span>
+            <span className="truncate text-[9.5px] font-semibold uppercase tracking-[0.18em] text-text-faint">
+              Playback Observatory
+            </span>
+          </div>
+
+          <span aria-hidden="true" className="mx-1 h-3.5 w-px shrink-0 bg-border-main" />
+
+          <span className={UI_TOKENS.chip.monoStrong}>{activeShot?.id ?? 'no shot'}</span>
+          <span className="hidden min-w-0 truncate text-xs text-text-muted xl:inline">
+            {activeShot?.label ?? 'no active shot'}
+          </span>
+          <span className={UI_TOKENS.chip.mono + ' hidden lg:inline-flex'}>
+            {clock.sourceKind} · {clockState}
+          </span>
+          {hudPlayerError && (
+            <span
+              className={
+                UI_TOKENS.chip.mono +
+                ' hidden lg:inline-flex border-danger-border bg-danger-bg text-danger'
+              }
+            >
+              player error {hudPlayerError.code}
+            </span>
+          )}
+          <span className={UI_TOKENS.chip.mono + ' hidden 2xl:inline-flex'}>
+            {activeCueIds.size} cues · {activeSubStateIds.size} sub-states
+          </span>
+        </div>
+
+        <div role="tablist" aria-label="Camera mode" className={UI_TOKENS.button.segmentedGroup}>
+          {CAMERA_MODES.map(({ mode, label, shortcut, Icon }) => (
+            <button
+              key={mode}
+              type="button"
+              role="tab"
+              aria-selected={loop.cameraMode === mode}
+              title={label + ' (' + shortcut + ')'}
+              onClick={() => loop.setCameraMode(mode)}
+              className={
+                loop.cameraMode === mode
+                  ? UI_TOKENS.button.segmentedItemActive
+                  : UI_TOKENS.button.segmentedItem
+              }
+            >
+              <Icon className="h-3.5 w-3.5 shrink-0 text-text-faint" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+
+        <div className="flex shrink-0 items-center justify-end gap-1.5">
+          <button
+            type="button"
+            onClick={handleResetLayout}
+            title="Reset HUD panel positions and visibility"
+            className={UI_TOKENS.button.miniPill + ' hidden md:inline-flex'}
+          >
+            Reset HUD
+          </button>
+
+          <HudVisibilityMenu
+            visibility={visibility}
+            onTogglePanel={togglePanel}
+            onShowAll={showAllPanels}
+            opacity={hudOpacity}
+            onSetOpacity={setOpacityLevel}
+          />
+
+          <button
+            type="button"
+            onClick={() => togglePanel('film')}
+            aria-pressed={visibility.film}
+            title="Toggle the reference film (V)"
+            aria-label="Toggle the reference film"
+            className={visibility.film ? UI_TOKENS.button.iconPillActive : UI_TOKENS.button.iconPill}
+          >
+            <FilmIcon className="h-3.5 w-3.5" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setHudEnabled((enabled) => !enabled)}
+            aria-pressed={hudEnabled}
+            title="Toggle the HUD (H)"
+            aria-label="Toggle the HUD"
+            className={hudEnabled ? UI_TOKENS.button.iconPillActive : UI_TOKENS.button.iconPill}
+          >
+            {hudEnabled ? <EyeIcon className="h-3.5 w-3.5" /> : <EyeOffIcon className="h-3.5 w-3.5" />}
+          </button>
+        </div>
+      </header>
+
+      <div ref={stageRef} className="relative min-h-0 flex-1 overflow-hidden bg-app">
+        <div className="absolute inset-0">
           <DioramaCanvas
             score={score}
             cameraMode={loop.cameraMode}
@@ -189,171 +430,137 @@ export function ObservatoryApp() {
             selectedEntityId={selectedEntityId}
             focusRequest={focusRequest}
           />
+        </div>
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-wrap items-end justify-between gap-2 p-3">
-            <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-lg bg-slate-900/85 px-2.5 py-1.5 ring-1 ring-slate-700/70">
-              <button
-                type="button"
-                onClick={clock.togglePlay}
-                className="rounded bg-amber-500 px-3 py-1 text-sm font-semibold text-slate-950 hover:bg-amber-400"
-              >
-                {clock.isPlaying ? 'Pause' : 'Play'}
-              </button>
-              <button
-                type="button"
-                onClick={() => clock.stepFrames(-1)}
-                className="rounded bg-slate-800 px-2 py-1 text-sm hover:bg-slate-700"
-                aria-label="Step back one frame"
-              >
-                &#91;
-              </button>
-              <button
-                type="button"
-                onClick={() => clock.stepFrames(1)}
-                className="rounded bg-slate-800 px-2 py-1 text-sm hover:bg-slate-700"
-                aria-label="Step forward one frame"
-              >
-                &#93;
-              </button>
-              <div className="ml-2 flex items-center gap-1">
-                {PLAYBACK_RATES.map((rate) => (
-                  <button
-                    key={rate}
-                    type="button"
-                    onClick={() => clock.setPlaybackRate(rate)}
-                    className={`rounded px-1.5 py-0.5 text-[11px] ${
-                      clock.playbackRate === rate
-                        ? 'bg-slate-700 font-semibold text-slate-100'
-                        : 'text-slate-400 hover:bg-slate-800'
-                    }`}
-                  >
-                    {rate}×
-                  </button>
-                ))}
-              </div>
-              <span className="ml-2 font-mono text-sm tabular-nums">
-                {formatTimecode(snapshot.timestampSec)} / {formatTimecode(dataset.film.durationSec)}
-              </span>
-            </div>
-
-            <div className="pointer-events-auto flex items-center gap-1 rounded-lg bg-slate-900/85 p-1 ring-1 ring-slate-700/70">
-              {CAMERA_MODES.map(({ mode, label }) => (
+        {layout && bounds && scriptRect && (
+          <div
+            className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+            style={{ opacity: hudOpacity }}
+          >
+            <HudPanel
+              panelId="script"
+              rect={scriptRect}
+              bounds={bounds}
+              minWidth={PANEL_MIN.script.w}
+              minHeight={PANEL_MIN.script.h}
+              hidden={hudHidden || !visibility.script}
+              resizable={!scriptExpanded}
+              onCommit={commitScript}
+              title={<span className={UI_TOKENS.layout.sectionTitleMini}>Auteur Script</span>}
+              actions={
                 <button
-                  key={mode}
                   type="button"
-                  onClick={() => loop.setCameraMode(mode)}
-                  className={`rounded px-2 py-1 text-xs ${
-                    loop.cameraMode === mode
-                      ? 'bg-sky-500 font-semibold text-slate-950'
-                      : 'text-slate-300 hover:bg-slate-800'
-                  }`}
+                  onClick={() => setScriptExpanded((expanded) => !expanded)}
+                  aria-pressed={scriptExpanded}
+                  className={UI_TOKENS.button.headerAction}
                 >
-                  {label}
+                  {scriptExpanded ? 'Compact' : 'Full script'}
                 </button>
-              ))}
-            </div>
-          </div>
+              }
+            >
+              {scriptExpanded ? (
+                <ScriptReader
+                  dataset={dataset}
+                  activeCueIds={activeCueIds}
+                  activeSubStateIds={activeSubStateIds}
+                  highlightSubStateIds={highlightSubStateIds}
+                  onSelectSubState={handleSelectSubState}
+                  showHeader={false}
+                />
+              ) : (
+                <ScriptNowPanel
+                  dataset={dataset}
+                  activeCueIds={activeCueIds}
+                  activeSubStateIds={activeSubStateIds}
+                  highlightSubStateIds={highlightSubStateIds}
+                  onSelectSubState={handleSelectSubState}
+                />
+              )}
+            </HudPanel>
 
-          {hudVisible && (
-          <div className="pointer-events-none absolute left-4 top-4 rounded-lg bg-slate-900/85 px-3 py-2 text-xs ring-1 ring-slate-700/70">
-            <div className="font-semibold text-slate-200">
-              shot {snapshot.frame.activeShot?.id ?? '—'} ·{' '}
-              {snapshot.frame.activeShot?.label ?? 'no active shot'}
-            </div>
-            <div className="text-slate-400">
-              clock: {clock.sourceKind} ·{' '}
-              {clock.isReady ? (clock.isPlaying ? 'playing' : 'paused') : 'loading player'}
-            </div>
-            <div className="text-slate-400">
-              active cues: {activeCueIds.size} · sub-states: {activeSubStateIds.size}
-            </div>
-            {activeCueIds.size === 0 && (
-              <div className="text-slate-500">
-                no active cues — fade &amp; title card (SPEC.md §5.2)
-              </div>
-            )}
-          </div>
-          )}
-        </section>
+            <HudPanel
+              panelId="inspector"
+              rect={layout.inspector}
+              bounds={bounds}
+              minWidth={PANEL_MIN.inspector.w}
+              minHeight={PANEL_MIN.inspector.h}
+              hidden={hudHidden || !visibility.inspector}
+              resizable
+              onCommit={(next) => commitPanel('inspector', next)}
+              title={<span className={UI_TOKENS.layout.sectionTitleMini}>Inspector</span>}
+            >
+              <ActiveCueInspector
+                dataset={dataset}
+                timestampSec={snapshot.timestampSec}
+                activeCues={activeCues}
+                selectedEntityId={selectedEntityId}
+                selectedEntityCues={selectedEntityCues}
+                selectedEntitySubStates={selectedEntitySubStates}
+                telemetry={telemetry}
+                loopCueId={loopCueId}
+                onPlayCue={handlePlayCue}
+                onLoopCue={handleLoopCue}
+                onClearLoop={() => setLoopCueId(null)}
+                onFocusEntity={handleFocusEntity}
+                onClearEntity={() => setSelectedEntityId(null)}
+              />
+            </HudPanel>
 
-        <aside className="flex min-h-0 min-w-0 flex-col border-l border-slate-800">
-          <header className="flex items-center justify-between gap-2 border-b border-slate-800 px-3 py-1">
-            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-              Reference film
-            </span>
-            <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => {
-                  loop.setCameraMode('stage-pov');
-                  setVideoVariant('docked');
-                }}
-                className="rounded bg-sky-500/20 px-1.5 py-0.5 text-[11px] text-sky-300 hover:bg-sky-500/30"
-              >
-                Compare
-              </button>
-              {VIDEO_VARIANTS.map(({ variant, label }) => (
-                <button
-                  key={variant}
-                  type="button"
-                  onClick={() => setVideoVariant(variant)}
-                  className={`rounded px-1.5 py-0.5 text-[11px] ${
-                    videoVariant === variant
-                      ? 'bg-slate-700 font-semibold text-slate-100'
-                      : 'text-slate-400 hover:bg-slate-800'
-                  }`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </header>
+            <HudPanel
+              panelId="timeline"
+              rect={layout.timeline}
+              bounds={bounds}
+              minWidth={PANEL_MIN.timeline.w}
+              minHeight={TIMELINE_PANEL_H}
+              hidden={hudHidden || !visibility.timeline}
+              onCommit={(next) => commitPanel('timeline', next)}
+              title={<span className={UI_TOKENS.layout.sectionTitleMini}>Timeline</span>}
+            >
+              <CueTimeline
+                dataset={dataset}
+                driverRef={clock.driverRef}
+                isPlaying={clock.isPlaying}
+                timestampSec={snapshot.timestampSec}
+                activeCueIds={activeCueIds}
+                highlightCueIds={highlightCueIds}
+                onSeek={clock.seek}
+                headerSlot={
+                  <TransportBar
+                    isPlaying={clock.isPlaying}
+                    playbackRate={clock.playbackRate}
+                    timestampSec={snapshot.timestampSec}
+                    durationSec={dataset.film.durationSec}
+                    onTogglePlay={clock.togglePlay}
+                    onStepFrames={clock.stepFrames}
+                    onSetPlaybackRate={clock.setPlaybackRate}
+                  />
+                }
+              />
+            </HudPanel>
 
-          <div className="h-48 shrink-0 border-b border-slate-800">
-            <YouTubeViewport containerRef={clock.youtubeContainerRef} variant={videoVariant} />
-          </div>
-
-          <div className="min-h-0 flex-1">
-            <ActiveCueInspector
-              dataset={dataset}
-              timestampSec={snapshot.timestampSec}
-              activeCues={activeCues}
-              selectedEntityId={selectedEntityId}
-              selectedEntityCues={selectedEntityCues}
-              selectedEntitySubStates={selectedEntitySubStates}
-              telemetry={telemetry}
-              loopCueId={loopCueId}
-              onPlayCue={handlePlayCue}
-              onLoopCue={handleLoopCue}
-              onClearLoop={() => setLoopCueId(null)}
-              onFocusEntity={handleFocusEntity}
-              onClearEntity={() => setSelectedEntityId(null)}
+            <FilmPanel
+              onContainer={handleFilmHost}
+              error={hudPlayerError}
+              onDismissError={
+                activePlayerError ? () => setDismissedError(activePlayerError) : undefined
+              }
+              rect={layout.film}
+              bounds={bounds}
+              hidden={!hudEnabled || !visibility.film}
+              onCommit={(next) => commitPanel('film', next)}
+              isStagePov={loop.cameraMode === 'stage-pov'}
+              onCompare={() =>
+                loop.setCameraMode(loop.cameraMode === 'stage-pov' ? 'scripted' : 'stage-pov')
+              }
+              onReplay={() => {
+                clock.seek(0);
+                if (!clock.isPlaying) clock.togglePlay();
+              }}
+              onHide={() => togglePanel('film')}
             />
           </div>
-        </aside>
-
-        <aside className="flex min-h-0 min-w-0 flex-col border-l border-slate-800">
-          <ScriptReader
-            dataset={dataset}
-            activeCueIds={activeCueIds}
-            activeSubStateIds={activeSubStateIds}
-            highlightSubStateIds={highlightSubStateIds}
-            onSelectSubState={handleSelectSubState}
-          />
-        </aside>
+        )}
       </div>
-
-      <footer className="min-h-0 border-t border-slate-800">
-        <CueTimeline
-          dataset={dataset}
-          driverRef={clock.driverRef}
-          isPlaying={clock.isPlaying}
-          timestampSec={snapshot.timestampSec}
-          activeCueIds={activeCueIds}
-          highlightCueIds={highlightCueIds}
-          onSeek={clock.seek}
-        />
-      </footer>
     </div>
   );
 }

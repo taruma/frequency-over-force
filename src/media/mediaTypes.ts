@@ -11,9 +11,19 @@ export interface MediaSourceInfo {
   youtubeId?: string;
 }
 
+/** A player-side failure surfaced to the HUD. */
+export interface MediaPlayerError {
+  /** Player error code (YouTube IFrame API codes; 0 when unknown). */
+  code: number;
+  /** Human-readable explanation for the HUD. */
+  message: string;
+}
+
 export interface MediaClockStateCallbacks {
   /** Fired once when the driver can accept transport commands. */
   onReady?: () => void;
+  /** Fired when the player reports a playback error. */
+  onError?: (error: MediaPlayerError) => void;
   onPlayStateChange?: (isPlaying: boolean) => void;
   onDurationChange?: (durationSec: number) => void;
   onRateChange?: (rate: number) => void;

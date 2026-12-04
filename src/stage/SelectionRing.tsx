@@ -3,6 +3,10 @@ import { useFrame } from '@react-three/fiber';
 import type { Group } from 'three';
 import type { StageFrame } from '../core/stage/types';
 import { STAGE_FRAME_PRIORITY } from './stageSyncGate';
+import { getDioramaThemeColors } from './dioramaTheme';
+
+/** Resolved once at module scope: the ring colour never changes at runtime. */
+const SELECTION_RING_COLOR = getDioramaThemeColors().selectionRing;
 
 export interface SelectionRingProps {
   frameRef: React.RefObject<StageFrame>;
@@ -10,7 +14,7 @@ export interface SelectionRingProps {
 }
 
 /**
- * Amber ground ring that follows the selected entity's live position.
+ * Theme-coloured ground ring that follows the selected entity's live position.
  *
  * Reads `frameRef.current` inside `useFrame` and mutates the group transform
  * directly: no React state, no per-frame allocation.
@@ -42,7 +46,7 @@ export const SelectionRing: React.FC<SelectionRingProps> = ({ frameRef, entityId
     <group ref={groupRef} visible={false}>
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.86, 1, 48]} />
-        <meshBasicMaterial color="#fbbf24" transparent opacity={0.95} depthWrite={false} />
+        <meshBasicMaterial color={SELECTION_RING_COLOR} transparent opacity={0.95} depthWrite={false} />
       </mesh>
     </group>
   );

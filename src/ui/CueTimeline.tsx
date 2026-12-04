@@ -1,17 +1,21 @@
-import { useCallback, useEffect, useRef } from 'react';
-import type { CueType, FofDataset } from '../core/dataset';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import type { BoundCue, CueType, FofDataset } from '../core/dataset';
 import type { MediaClockDriver } from '../media/mediaTypes';
 import { usePlayheadLoop } from '../hooks/usePlayheadLoop';
+import { UI_TOKENS } from './tokens';
 
-const TRACKS: ReadonlyArray<{ type: CueType; label: string; bar: string; activeBar: string }> = [
-  { type: 'shot', label: 'Shot', bar: 'bg-violet-500/40', activeBar: 'bg-violet-400' },
-  { type: 'action', label: 'Action', bar: 'bg-sky-500/40', activeBar: 'bg-sky-400' },
-  { type: 'audio', label: 'Audio', bar: 'bg-emerald-500/40', activeBar: 'bg-emerald-400' },
-  { type: 'dialogue', label: 'Dialogue', bar: 'bg-amber-500/40', activeBar: 'bg-amber-400' },
-  { type: 'environment', label: 'Environ', bar: 'bg-teal-500/40', activeBar: 'bg-teal-400' },
+const TRACKS: ReadonlyArray<{ type: CueType; label: string }> = [
+  { type: 'shot', label: 'Shot' },
+  { type: 'action', label: 'Action' },
+  { type: 'audio', label: 'Audio' },
+  { type: 'dialogue', label: 'Dialogue' },
+  { type: 'environment', label: 'Environ' },
 ];
 
 const TICK_SECONDS = 10;
+
+/** One 1.5rem lane; six lanes + 2.5rem header + 1rem ruler fill --obs-timeline-h. */
+const ROW_CLASS = 'relative h-6 border-b border-border-subtle';
 
 export interface CueTimelineProps {
   dataset: FofDataset;
@@ -22,6 +26,8 @@ export interface CueTimelineProps {
   activeCueIds: ReadonlySet<string>;
   highlightCueIds?: ReadonlySet<string>;
   onSeek: (targetSec: number) => void;
+  /** Transport controls rendered in the timeline header. */
+  headerSlot?: React.ReactNode;
 }
 
 export function CueTimeline({
@@ -32,6 +38,7 @@ export function CueTimeline({
   activeCueIds,
   highlightCueIds,
   onSeek,
+  headerSlot,
 }: CueTimelineProps) {
   const duration = dataset.film.durationSec;
   const needleRef = useRef<HTMLDivElement | null>(null);
@@ -42,17 +49,33 @@ export function CueTimeline({
       const needle = needleRef.current;
       if (!needle) return;
       const pct = Math.max(0, Math.min(100, (timeSec / duration) * 100));
-      needle.style.transform = `translateX(${pct}%)`;
+      needle.style.transform = 'translateX(' + pct + '%)';
     },
     [duration],
   );
 
-  // 60fps imperative needle while playing; snapshot-driven while paused.
+  // Imperative needle while playing; snapshot-driven while paused.
   usePlayheadLoop(driverRef, isPlaying, placeNeedle);
 
   useEffect(() => {
     if (!isPlaying) placeNeedle(timestampSec);
   }, [isPlaying, timestampSec, placeNeedle]);
+
+  // Pre-bucketed once so the ~10Hz snapshot path never re-filters the cue list.
+  const cuesByType = useMemo(() => {
+    const buckets = new Map<CueType, BoundCue[]>();
+    for (const track of TRACKS) buckets.set(track.type, []);
+    for (const cue of dataset.cues) buckets.get(cue.type)?.push(cue);
+    return buckets;
+  }, [dataset.cues]);
+
+  const activeShotId = useMemo(
+    () =>
+      dataset.shots.find(
+        (shot) => timestampSec >= shot.startSec && timestampSec < shot.endSec,
+      )?.id ?? null,
+    [dataset.shots, timestampSec],
+  );
 
   const handleTrackClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
@@ -70,27 +93,34 @@ export function CueTimeline({
   for (let t = 0; t <= duration; t += TICK_SECONDS) ticks.push(t);
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-slate-950">
-      <div className="flex items-center gap-2 border-b border-slate-800 px-3 py-1 text-[11px] uppercase tracking-wide text-slate-400">
-        <span className="w-20 shrink-0">Timeline</span>
-        <span className="text-slate-500">
-          {dataset.stats.cueCount} cues · {dataset.shots.length} shots · {duration}s
-        </span>
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border-main px-3">
+        {headerSlot}
+        <div className="hidden items-center gap-1.5 md:flex">
+          <span className={UI_TOKENS.chip.mono}>{dataset.stats.cueCount} cues</span>
+          <span className={UI_TOKENS.chip.mono}>{dataset.shots.length} shots</span>
+          <span className={UI_TOKENS.chip.mono}>{duration}s</span>
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <div className="w-20 shrink-0 border-r border-slate-800">
-          <div className="h-5 border-b border-slate-900 px-2 text-[10px] leading-5 text-slate-500">
+        <div className="w-24 shrink-0 border-r border-border-subtle">
+          <div className="flex h-6 items-center border-b border-border-subtle px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-faint">
             Shots
           </div>
           {TRACKS.map((track) => (
             <div
               key={track.type}
-              className="h-5 border-b border-slate-900 px-2 text-[10px] leading-5 text-slate-400"
+              className="flex h-6 items-center gap-1.5 border-b border-border-subtle px-2.5 text-[10.5px] text-text-muted"
             >
+              <span
+                aria-hidden="true"
+                className={'obs-cue-dot obs-cue-' + track.type + ' h-1.5 w-1.5 shrink-0 rounded-full'}
+              />
               {track.label}
             </div>
           ))}
+          <div className="h-4" />
         </div>
 
         <div
@@ -99,17 +129,18 @@ export function CueTimeline({
           data-timeline-track="true"
           className="relative min-w-0 flex-1 cursor-pointer select-none"
         >
-          <div className="relative h-5 border-b border-slate-900">
+          <div className={ROW_CLASS}>
             {dataset.shots.map((shot) => (
               <div
                 key={shot.id}
                 data-shot-band={shot.id}
-                title={`${shot.id} · ${shot.label}`}
+                data-active={shot.id === activeShotId}
+                title={shot.id + ' · ' + shot.label}
                 style={{
-                  left: `${(shot.startSec / duration) * 100}%`,
-                  width: `${((shot.endSec - shot.startSec) / duration) * 100}%`,
+                  left: (shot.startSec / duration) * 100 + '%',
+                  width: ((shot.endSec - shot.startSec) / duration) * 100 + '%',
                 }}
-                className="absolute inset-y-0.5 overflow-hidden rounded-sm bg-slate-700/50 px-1 text-[9px] leading-4 text-slate-300"
+                className="obs-shot-band absolute inset-y-1 overflow-hidden rounded-sm border border-border-main bg-surface-muted px-1 font-mono text-[9px] leading-4 text-text-muted"
               >
                 {shot.id.replace('shot-', '')}
               </div>
@@ -117,38 +148,35 @@ export function CueTimeline({
           </div>
 
           {TRACKS.map((track) => (
-            <div key={track.type} className="relative h-5 border-b border-slate-900">
-              {dataset.cues
-                .filter((cue) => cue.type === track.type)
-                .map((cue) => {
-                  const isActive = activeCueIds.has(cue.id);
-                  const isHighlighted = highlightCueIds?.has(cue.id) === true;
-                  return (
-                    <button
-                      key={cue.id}
-                      type="button"
-                      title={`${cue.id} · ${cue.startTime}s–${cue.endTime}s`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onSeek(cue.startTime);
-                      }}
-                      style={{
-                        left: `${(cue.startTime / duration) * 100}%`,
-                        width: `${Math.max(0.35, ((cue.endTime - cue.startTime) / duration) * 100)}%`,
-                      }}
-                      className={`absolute inset-y-1 min-w-[2px] rounded-sm ${isActive ? track.activeBar : track.bar} ${isHighlighted ? 'ring-1 ring-amber-300' : ''}`}
-                    />
-                  );
-                })}
+            <div key={track.type} className={ROW_CLASS}>
+              {(cuesByType.get(track.type) ?? []).map((cue) => (
+                <button
+                  key={cue.id}
+                  type="button"
+                  title={cue.id + ' · ' + cue.startTime + 's–' + cue.endTime + 's'}
+                  data-active={activeCueIds.has(cue.id)}
+                  data-highlighted={highlightCueIds?.has(cue.id) === true}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onSeek(cue.startTime);
+                  }}
+                  style={{
+                    left: (cue.startTime / duration) * 100 + '%',
+                    width:
+                      Math.max(0.35, ((cue.endTime - cue.startTime) / duration) * 100) + '%',
+                  }}
+                  className={'obs-cue-bar obs-cue-' + cue.type + ' absolute inset-y-1.5 min-w-[2px] rounded-sm'}
+                />
+              ))}
             </div>
           ))}
 
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-3">
+          <div className="pointer-events-none relative h-4">
             {ticks.map((t) => (
               <div
                 key={t}
-                style={{ left: `${(t / duration) * 100}%` }}
-                className="absolute bottom-0 -translate-x-1/2 text-[9px] text-slate-600"
+                style={{ left: (t / duration) * 100 + '%' }}
+                className="absolute top-0 -translate-x-1/2 font-mono text-[9px] tabular-nums text-text-faint"
               >
                 {t}s
               </div>
@@ -160,7 +188,7 @@ export function CueTimeline({
             data-playhead="true"
             className="pointer-events-none absolute inset-y-0 left-0 w-full will-change-transform"
           >
-            <div className="h-full w-0.5 bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.8)]" />
+            <div className="obs-playhead h-full w-[1.5px]" />
           </div>
         </div>
       </div>

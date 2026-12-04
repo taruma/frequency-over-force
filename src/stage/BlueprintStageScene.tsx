@@ -5,7 +5,7 @@
  *
  * Trimmed from the StageFlow original:
  *   - `StageEnvironmentSkin` / `StageSkinEnvironmentLighting` (dropped .glb skins) removed.
- *   - Label display mode and theme category props removed (fixed dark theme, no labels).
+ *   - Label display mode and theme category props removed (fixed light theme, no labels).
  */
 
 import React from 'react';

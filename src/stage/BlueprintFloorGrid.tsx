@@ -2,7 +2,7 @@
 /**
  * Minimalist Blueprint Architectural Floor Grid & Compass Reference.
  * 1 unit = 1 meter. Y = 0 is the stage floor plane.
- * Frequency Over Force uses the fixed dark studio palette with zero extra draw calls.
+ * Frequency Over Force uses the fixed light blueprint palette with zero extra draw calls.
  *
  * Trimmed from the StageFlow original: the drei <Text> cardinal markers were removed
  * (troika font preloading suspends the whole Canvas subtree until the font resolves),
@@ -30,7 +30,7 @@ export const BlueprintFloorGrid: React.FC<BlueprintFloorGridProps> = React.memo(
 }) => {
   const halfW = width * 0.5;
   const halfD = depth * 0.5;
-  const themeColors = useMemo(() => getDioramaThemeColors('dark'), []);
+  const themeColors = useMemo(() => getDioramaThemeColors(), []);
 
   // Perimeter stage boundary rectangle
   const borderPoints = useMemo<Array<[number, number, number]>>(

@@ -6,7 +6,7 @@ export type ShortcutAction =
   | { kind: 'step'; frames: number }
   | { kind: 'seek-relative'; deltaSec: number }
   | { kind: 'camera-mode'; mode: CameraViewMode }
-  | { kind: 'cycle-video-variant' }
+  | { kind: 'toggle-film' }
   | { kind: 'toggle-hud' };
 
 export interface ShortcutEventLike {
@@ -55,7 +55,7 @@ export function resolveShortcut(event: ShortcutEventLike): ShortcutAction | null
   if (event.key === '1') return { kind: 'camera-mode', mode: 'scripted' };
   if (event.key === '2') return { kind: 'camera-mode', mode: 'free' };
   if (event.key === '3') return { kind: 'camera-mode', mode: 'stage-pov' };
-  if (event.key === 'v' || event.key === 'V') return { kind: 'cycle-video-variant' };
+  if (event.key === 'v' || event.key === 'V') return { kind: 'toggle-film' };
   if (event.key === 'h' || event.key === 'H') return { kind: 'toggle-hud' };
   return null;
 }
@@ -65,7 +65,7 @@ export interface ShortcutHandlers {
   onStepFrames: (frames: number) => void;
   onSeekRelative: (deltaSec: number) => void;
   onSetCameraMode: (mode: CameraViewMode) => void;
-  onCycleVideoVariant: () => void;
+  onToggleFilm: () => void;
   onToggleHud: () => void;
 }
 
@@ -93,8 +93,8 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers): void {
         case 'camera-mode':
           current.onSetCameraMode(action.mode);
           break;
-        case 'cycle-video-variant':
-          current.onCycleVideoVariant();
+        case 'toggle-film':
+          current.onToggleFilm();
           break;
         case 'toggle-hud':
           current.onToggleHud();
