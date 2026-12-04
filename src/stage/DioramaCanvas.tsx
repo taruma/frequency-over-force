@@ -24,7 +24,8 @@ import type {
   StageFrame,
   StageScore,
 } from '../core/stage/types';
-import { computeStageFrame } from '../core/stage';
+import { FRONT_VIEW_POSE } from '../core/stage/constants';
+import { sphericalToCartesian } from '../core/stage/sphericalMath';
 import { BlueprintStageScene } from './BlueprintStageScene';
 import { ObserverCameraRig } from './ObserverCameraRig';
 import { StageCameraRig } from './StageCameraRig';
@@ -58,7 +59,7 @@ export interface DioramaCanvasProps {
   onSelectStageCamera?: () => void;
   selectedEntityId?: string | null;
   focusRequest?: { entityId: string; seq: number } | null;
-  /** Reset view: a new `seq` cuts the observer to the fixed home overview. */
+  /** Reset view: a new `seq` cuts the observer to the fixed front view. */
   resetRequest?: { seq: number } | null;
   /** Blueprint diorama (default) or the procedurally textured lecture hall. */
   look: StageLook;
@@ -186,12 +187,9 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
   const dpr = useMemo<[number, number]>(() => [1, 1.5], []);
   const isTextured = look === 'textured';
 
-  // The film's opening wide master: the one fixed overview the reset control returns to,
-  // whatever the playhead is doing.
-  const homeTransform = useMemo(
-    () => computeStageFrame(0, score).observerCamera.transform,
-    [score],
-  );
+  // The stage's front side, seen from the house: the one fixed view the reset control
+  // returns to, whatever the playhead is doing.
+  const resetTransform = useMemo(() => sphericalToCartesian(FRONT_VIEW_POSE), []);
 
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
@@ -386,7 +384,7 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
           lastManualSeekIdRef={lastManualSeekIdRef}
           onFreeOrbitPoseChange={onFreeOrbitPoseChange}
           focusRequest={focusRequest}
-          homeTransform={homeTransform}
+          resetTransform={resetTransform}
           resetRequest={resetRequest}
         />
 

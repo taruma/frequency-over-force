@@ -69,7 +69,7 @@ describe('diorama view controls', () => {
       const reset = buttonWithLabel(renderControls(mode), 'Reset view');
       expect(reset).toBeDefined();
       expect(reset).not.toContain('disabled');
-      expect(reset).toContain('title="Reset to the home overview in Free Orbit"');
+      expect(reset).toContain('title="Reset to the front view in Free Orbit"');
     }
   });
 });

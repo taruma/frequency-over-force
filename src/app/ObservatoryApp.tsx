@@ -360,7 +360,7 @@ export function ObservatoryApp() {
     setCameraMode('stage-pov');
   }, [setCameraMode]);
 
-  // Reset view, the diorama's own control: Free Orbit at the fixed home overview, so the view
+  // Reset view, the diorama's own control: Free Orbit at the fixed front view, so the view
   // the user asked for survives playback and scrubbing.
   const [viewResetRequest, setViewResetRequest] = useState<{ seq: number } | null>(null);
   const handleResetView = useCallback(() => {

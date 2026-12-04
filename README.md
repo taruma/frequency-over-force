@@ -74,8 +74,9 @@ and the Inspector still cross-link to every entity, pickable or not.
 - **View controls** — the diorama's own control stack in its bottom-right corner, with the camera
   view switch (**Scripted** / **Free Orbit** / **Stage POV**, each showing its `1` `2` `3` key) and
   **Reset view** merged into one stack. Reset view always switches to **Free Orbit** and cuts the
-  camera back to one fixed home overview (the film's opening wide master), whatever the playhead is
-  doing and whatever view was active — so the view you asked for survives playback and scrubbing.
+  camera to one fixed front view of the stage (centred on the stage's centre line, from the house
+  side, the whole hall in frame), whatever the playhead is doing and whatever view was active — so
+  the view you asked for survives playback and scrubbing.
   The stack belongs to the diorama, not the HUD: no panel setting hides it, and HUD windows float
   above it.
 

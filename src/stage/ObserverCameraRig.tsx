@@ -53,9 +53,9 @@ export interface ObserverCameraRigProps {
   onFreeOrbitPoseChange: (pose: SphericalPose, immediate?: boolean) => void;
   /** Phase 4: frame a selected entity in free orbit. */
   focusRequest?: { entityId: string; seq: number } | null;
-  /** The one fixed overview the reset control returns to, whatever the playhead is doing. */
-  homeTransform: CameraTransform3D;
-  /** Reset view: a new `seq` snaps the observer back to `homeTransform`. */
+  /** The one fixed view the reset control returns to, whatever the playhead is doing. */
+  resetTransform: CameraTransform3D;
+  /** Reset view: a new `seq` snaps the observer back to `resetTransform`. */
   resetRequest?: { seq: number } | null;
 }
 
@@ -248,7 +248,7 @@ export const ObserverCameraRig: React.FC<ObserverCameraRigProps> = ({
   lastManualSeekIdRef,
   onFreeOrbitPoseChange,
   focusRequest,
-  homeTransform,
+  resetTransform,
   resetRequest,
 }) => {
   const { camera, size, invalidate } = useThree();
@@ -426,19 +426,19 @@ export const ObserverCameraRig: React.FC<ObserverCameraRigProps> = ({
     invalidate();
   }, [focusRequest, frameRef, camera, invalidate]);
 
-  // Reset view: cut straight to the fixed home overview. The control switches to Free Orbit
+  // Reset view: cut straight to the fixed front view. The control switches to Free Orbit
   // first, and this runs before paint so no frame shows the previous mode's camera.
   const lastResetSeqRef = useRef(0);
   useLayoutEffect(() => {
     if (!resetRequest || resetRequest.seq === lastResetSeqRef.current) return;
     lastResetSeqRef.current = resetRequest.seq;
-    applyTransformImperatively(homeTransform, cameraMode, true);
-    onFreeOrbitPoseChange(homeTransform.pose, true);
+    applyTransformImperatively(resetTransform, cameraMode, true);
+    onFreeOrbitPoseChange(resetTransform.pose, true);
     invalidate();
   }, [
     resetRequest,
     cameraMode,
-    homeTransform,
+    resetTransform,
     onFreeOrbitPoseChange,
     invalidate,
     applyTransformImperatively,

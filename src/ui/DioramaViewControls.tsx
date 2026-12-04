@@ -16,7 +16,7 @@ const CAMERA_MODES: ReadonlyArray<{
 export interface DioramaViewControlsProps {
   cameraMode: CameraViewMode;
   onSetCameraMode: (mode: CameraViewMode) => void;
-  /** Cuts the camera to the fixed home overview, in Free Orbit. */
+  /** Cuts the camera to the fixed front view, in Free Orbit. */
   onResetView: () => void;
 }
 
@@ -65,7 +65,7 @@ export function DioramaViewControls({
       <button
         type="button"
         onClick={onResetView}
-        title="Reset to the home overview in Free Orbit"
+        title="Reset to the front view in Free Orbit"
         className={UI_TOKENS.button.segmentedItem}
       >
         <ReplayIcon className="h-3.5 w-3.5 shrink-0 text-text-faint" />

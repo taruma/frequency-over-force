@@ -86,6 +86,24 @@ export const DEFAULT_OBSERVER_POSE: SphericalPose = {
 };
 
 /**
+ * Reset view's one fixed pose (in meters): the front of the stage, seen from the house.
+ *
+ * Centred on the stage's centre line (yaw 0), on the +Z side where the audience sits, and
+ * almost level, so the whole hall — floor, side walls, ceiling and stage — reads as a
+ * front-of-house wide shot. The sightline bisects the hall's near edges, which centres the
+ * hall in the frame top to bottom as well as left to right. It replaces the 3/4
+ * architectural overview as the view the reset control returns to.
+ */
+export const FRONT_VIEW_POSE: SphericalPose = {
+  target: { x: 0, y: 2.36, z: 0 },
+  distance: 19.4,
+  pitch: 1.94 * DEG_TO_RAD,
+  yaw: 0,
+  roll: 0,
+  focalLengthMm: 35,
+};
+
+/**
  * Default Stage Camera pose (eye-level 50mm standard prime).
  */
 export const DEFAULT_STAGE_CAMERA_POSE: SphericalPose = {
