@@ -19,16 +19,18 @@
  *   - `StageCameraOffsetTether` (target offset beacon) removed.
  */
 
-import React, { useRef, useMemo, useLayoutEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useMemo, useLayoutEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import * as THREE from 'three';
 import type { CameraViewMode, StageFrame } from '../core/stage/types';
+import { subscribeHover } from './hoverChannel';
 import {
   resolveGatedStateInto,
   STAGE_FRAME_PRIORITY,
   type GatedStateSlot,
 } from './stageSyncGate';
+import { useEntityPointer } from './useEntityPointer';
 import {
   computeGateHalfExtents,
   StageCameraDofBrackets,
@@ -76,6 +78,13 @@ interface GateHalfExtents {
 const CONE_GATE: GateHalfExtents = { halfWidth: 0, halfHeight: 0 };
 const FOCUS_GATE: GateHalfExtents = { halfWidth: 0, halfHeight: 0 };
 
+/** Hover-channel id of the illustrative camera body. */
+const STAGE_CAMERA_HOVER_ID = 'stage-camera';
+
+/** Emissive glow of the camera body at rest and while hovered. */
+const CHASSIS_GLOW = { idle: 0.25, hovered: 0.9 } as const;
+const LENS_GLOW = { idle: 0.4, hovered: 1 } as const;
+
 /** Module-scope scratch gate slot for the boundary-desync gate. */
 const STAGE_CAM_GATE_SLOT: GatedStateSlot<StageFrame['stageCamera']> = {
   state: null as unknown as StageFrame['stageCamera'],
@@ -101,7 +110,36 @@ export const StageCameraRig: React.FC<StageCameraRigProps> = ({
   const frustumGroupRef = useRef<THREE.Group | null>(null);
   const focusPlaneGroupRef = useRef<THREE.Group | null>(null);
   const targetRingRef = useRef<THREE.Mesh | null>(null);
+  const chassisMaterialRef = useRef<THREE.MeshStandardMaterial | null>(null);
+  const lensMaterialRef = useRef<THREE.MeshStandardMaterial | null>(null);
   const lastSyncedStageCamRef = useRef<StageFrame['stageCamera'] | null>(null);
+
+  const handleSelect = useCallback(() => {
+    onSelectStageCamera?.();
+  }, [onSelectStageCamera]);
+  // Only the camera body is pickable. The frustum rays, the translucent focus plane and the
+  // DoF brackets are illustrations that sit between the observer and the cast: making them
+  // click targets would swallow every click on a figure standing behind the film gate.
+  const bodyPointer = useEntityPointer({
+    id: STAGE_CAMERA_HOVER_ID,
+    label: 'Stage camera',
+    hint: 'Click for Stage POV',
+    onSelect: handleSelect,
+  });
+
+  useEffect(
+    () =>
+      subscribeHover((target) => {
+        const hovered = target?.id === STAGE_CAMERA_HOVER_ID;
+        if (chassisMaterialRef.current) {
+          chassisMaterialRef.current.emissiveIntensity = hovered ? CHASSIS_GLOW.hovered : CHASSIS_GLOW.idle;
+        }
+        if (lensMaterialRef.current) {
+          lensMaterialRef.current.emissiveIntensity = hovered ? LENS_GLOW.hovered : LENS_GLOW.idle;
+        }
+      }),
+    [],
+  );
 
   const stageCam = uiFrame.stageCamera;
   const color = stageCam.frustumColor || '#f59e0b';
@@ -264,24 +302,25 @@ export const StageCameraRig: React.FC<StageCameraRigProps> = ({
       />
 
       {/* 3. 60fps Animated Stage Camera Rig Group */}
-      <group
-        ref={rigGroupRef}
-        onClick={(event) => {
-          event.stopPropagation();
-          onSelectStageCamera?.();
-        }}
-      >
+      <group ref={rigGroupRef}>
         {/* Rolled Group containing Camera Chassis, Barrel, and Frustum Gate */}
         <group ref={rollGroupRef}>
           {isBodyVisible && (
-            <group>
+            <group {...bodyPointer}>
+              {/* Invisible pick volume: the body is only a few pixels wide from the back of the room. */}
+              <mesh visible={false} position={[0, 0.02, -0.08]}>
+                <boxGeometry args={[0.5, 0.46, 0.62]} />
+                <meshBasicMaterial />
+              </mesh>
+
               {/* Camera Body Chassis */}
               <mesh position={[0, 0, -0.14]}>
                 <boxGeometry args={[0.24, 0.22, 0.28]} />
                 <meshStandardMaterial
+                  ref={chassisMaterialRef}
                   color="#0f172a"
                   emissive={color}
-                  emissiveIntensity={0.25}
+                  emissiveIntensity={CHASSIS_GLOW.idle}
                   roughness={0.3}
                   metalness={0.7}
                 />
@@ -291,9 +330,10 @@ export const StageCameraRig: React.FC<StageCameraRigProps> = ({
               <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.04]}>
                 <cylinderGeometry args={[0.075, 0.085, 0.12, 20]} />
                 <meshStandardMaterial
+                  ref={lensMaterialRef}
                   color="#1e293b"
                   emissive={color}
-                  emissiveIntensity={0.4}
+                  emissiveIntensity={LENS_GLOW.idle}
                 />
               </mesh>
 

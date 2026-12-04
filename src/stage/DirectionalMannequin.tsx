@@ -13,11 +13,12 @@
  *   - Dynamic floor movement trails removed (they re-created a Line geometry per cue).
  */
 
-import React, { useRef, useMemo, useLayoutEffect } from 'react';
+import React, { useCallback, useRef, useMemo, useLayoutEffect } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Line, Edges } from '@react-three/drei';
 import * as THREE from 'three';
 import { ENTITY_DEFAULTS } from '../core/stage/constants';
+import { ENTITY_HOVER_HINT, useEntityPointer } from './useEntityPointer';
 import { areTrailPointsEqual } from '../core/stage/frameBoundaryDiff';
 import {
   resolveGatedStateInto,
@@ -42,6 +43,10 @@ export interface DirectionalMannequinProps {
   showArrows?: boolean;
   showFootprints?: boolean;
   onSelect?: (entityId: string) => void;
+  /** Double-click: frame this entity in free orbit. */
+  onFocus?: (entityId: string) => void;
+  /** False when the pointer must pass through this entity instead of picking it. */
+  pickable?: boolean;
 }
 
 /**
@@ -61,6 +66,8 @@ export function areDirectionalMannequinPropsEqual(
     prev.entityId === next.entityId &&
     prev.frameRef === next.frameRef &&
     prev.onSelect === next.onSelect &&
+    prev.onFocus === next.onFocus &&
+    (prev.pickable ?? true) === (next.pickable ?? true) &&
     (prev.showArrows ?? true) === (next.showArrows ?? true) &&
     (prev.showFootprints ?? true) === (next.showFootprints ?? true) &&
     prev.initialState.def === next.initialState.def &&
@@ -82,6 +89,8 @@ const DirectionalMannequinComponent: React.FC<DirectionalMannequinProps> = ({
   showArrows = true,
   showFootprints = true,
   onSelect,
+  onFocus,
+  pickable = true,
 }) => {
   const groupRef = useRef<THREE.Group | null>(null);
   const lastSyncedEntityRef = useRef<EvaluatedEntityState | null>(null);
@@ -93,6 +102,20 @@ const DirectionalMannequinComponent: React.FC<DirectionalMannequinProps> = ({
   const charShoulderRef = useRef<THREE.Mesh | null>(null);
   const charHeadGroupRef = useRef<THREE.Group | null>(null);
   const { def, highlighted } = initialState;
+  const handleSelect = useCallback(() => {
+    onSelect?.(entityId);
+  }, [onSelect, entityId]);
+  const handleFocus = useCallback(() => {
+    onFocus?.(entityId);
+  }, [onFocus, entityId]);
+  const pointerHandlers = useEntityPointer({
+    id: entityId,
+    label: def.label,
+    hint: ENTITY_HOVER_HINT,
+    enabled: pickable,
+    onSelect: handleSelect,
+    onFocus: handleFocus,
+  });
   const color = def.color;
   const height = def.height;
   const radius = def.radius;
@@ -516,13 +539,7 @@ const DirectionalMannequinComponent: React.FC<DirectionalMannequinProps> = ({
   return (
     <group>
       {/* 60fps Animated Entity Transform Group (controlled imperatively to avoid JSX prop overwrite) */}
-      <group
-        ref={groupRef}
-        onClick={(event) => {
-          event.stopPropagation();
-          onSelect?.(entityId);
-        }}
-      >
+      <group ref={groupRef} {...pointerHandlers}>
         {/* Ground Contact Shadow & Selection Ring */}
         {showFootprints && (
           <group ref={footprintRef}>

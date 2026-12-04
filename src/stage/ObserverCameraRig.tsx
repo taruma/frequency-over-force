@@ -13,7 +13,7 @@
  *     callback never allocates.
  */
 
-import React, { useRef, useEffect } from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
@@ -37,6 +37,7 @@ import {
   VIEWFINDER_GATE_SCALE,
 } from '../core/stage/constants';
 import { computeAdaptiveDioramaFovDeg } from '../core/stage/opticsMath';
+import { isObserverOrbitEnabled } from './observerOrbit';
 import {
   resolveGatedStateInto,
   STAGE_FRAME_PRIORITY,
@@ -52,6 +53,10 @@ export interface ObserverCameraRigProps {
   onFreeOrbitPoseChange: (pose: SphericalPose, immediate?: boolean) => void;
   /** Phase 4: frame a selected entity in free orbit. */
   focusRequest?: { entityId: string; seq: number } | null;
+  /** The one fixed overview the reset control returns to, whatever the playhead is doing. */
+  homeTransform: CameraTransform3D;
+  /** Reset view: a new `seq` snaps the observer back to `homeTransform`. */
+  resetRequest?: { seq: number } | null;
 }
 
 export interface ObserverCameraUpdateInput {
@@ -243,6 +248,8 @@ export const ObserverCameraRig: React.FC<ObserverCameraRigProps> = ({
   lastManualSeekIdRef,
   onFreeOrbitPoseChange,
   focusRequest,
+  homeTransform,
+  resetRequest,
 }) => {
   const { camera, size, invalidate } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
@@ -269,70 +276,73 @@ export const ObserverCameraRig: React.FC<ObserverCameraRigProps> = ({
   );
 
   // OrbitControls is enabled in 'free' mode or in 'scripted' mode while paused
-  const isOrbitEnabled =
-    cameraMode === 'free' || (cameraMode === 'scripted' && !isPlaying);
+  const isOrbitEnabled = isObserverOrbitEnabled(cameraMode, isPlaying);
 
   // Helper to apply a CameraTransform3D directly to Three.js PerspectiveCamera + OrbitControls
-  const applyTransformImperatively = (
-    transform: CameraTransform3D,
-    mode: CameraViewMode,
-    flushDamping = false
-  ) => {
-    lastAppliedFocalLengthMmRef.current = transform.pose.focalLengthMm;
-    const persp = camera as THREE.PerspectiveCamera;
+  const applyTransformImperatively = useCallback(
+    (transform: CameraTransform3D, mode: CameraViewMode, flushDamping = false) => {
+      lastAppliedFocalLengthMmRef.current = transform.pose.focalLengthMm;
+      const persp = camera as THREE.PerspectiveCamera;
 
-    // Clear residual OrbitControls damping delta only on discrete transitions (not every continuous frame)
-    if (flushDamping && controlsRef.current && controlsRef.current.enableDamping) {
-      isFlushingDampingRef.current = true;
-      controlsRef.current.enableDamping = false;
-      controlsRef.current.update();
-      controlsRef.current.enableDamping = true;
-      isFlushingDampingRef.current = false;
-    }
-
-    persp.position.set(
-      transform.position.x,
-      transform.position.y,
-      transform.position.z
-    );
-
-    // In Stage Cam POV, compensate canvas vertical FOV for the contained film gate.
-    // In Scripted / Free diorama modes, adapt vertical FOV so horizontal stage coverage
-    // matches 16:9 baseline framing across narrow split workspace layouts (Approach A).
-    const targetFovDeg =
-      mode === 'stage-pov'
-        ? computeStagePovCanvasFovDeg(
-            transform.fovDeg,
-            size.width,
-            size.height,
-            transform.aspectRatio
-          )
-        : computeAdaptiveDioramaFovDeg(
-            transform.fovDeg,
-            size.width,
-            size.height,
-            transform.aspectRatio
-          );
-
-    if (Math.abs(persp.fov - targetFovDeg) > 0.05) {
-      persp.fov = targetFovDeg;
-      persp.updateProjectionMatrix();
-    }
-    if (controlsRef.current) {
-      controlsRef.current.target.set(
-        transform.target.x,
-        transform.target.y,
-        transform.target.z
-      );
-      if (flushDamping) {
-        const dist = persp.position.distanceTo(controlsRef.current.target);
-        controlsRef.current.maxPolarAngle = computeFloorClampedMaxPolarAngle(
-          transform.target.y,
-          dist,
-          MIN_FLOOR_CLEARANCE_M,
-          MAX_SAFE_POLAR_ANGLE_RAD
-        );
+      // Clear residual OrbitControls damping delta only on discrete transitions (not every continuous frame)
+      if (flushDamping && controlsRef.current && controlsRef.current.enableDamping) {
+        isFlushingDampingRef.current = true;
+        controlsRef.current.enableDamping = false;
         controlsRef.current.update();
+        controlsRef.current.enableDamping = true;
+        isFlushingDampingRef.current = false;
+      }
+
+      persp.position.set(
+        transform.position.x,
+        transform.position.y,
+        transform.position.z
+      );
+
+      // In Stage Cam POV, compensate canvas vertical FOV for the contained film gate.
+      // In Scripted / Free diorama modes, adapt vertical FOV so horizontal stage coverage
+      // matches 16:9 baseline framing across narrow split workspace layouts (Approach A).
+      const targetFovDeg =
+        mode === 'stage-pov'
+          ? computeStagePovCanvasFovDeg(
+              transform.fovDeg,
+              size.width,
+              size.height,
+              transform.aspectRatio
+            )
+          : computeAdaptiveDioramaFovDeg(
+              transform.fovDeg,
+              size.width,
+              size.height,
+              transform.aspectRatio
+            );
+
+      if (Math.abs(persp.fov - targetFovDeg) > 0.05) {
+        persp.fov = targetFovDeg;
+        persp.updateProjectionMatrix();
+      }
+      if (controlsRef.current) {
+        controlsRef.current.target.set(
+          transform.target.x,
+          transform.target.y,
+          transform.target.z
+        );
+        if (flushDamping) {
+          const dist = persp.position.distanceTo(controlsRef.current.target);
+          controlsRef.current.maxPolarAngle = computeFloorClampedMaxPolarAngle(
+            transform.target.y,
+            dist,
+            MIN_FLOOR_CLEARANCE_M,
+            MAX_SAFE_POLAR_ANGLE_RAD
+          );
+          controlsRef.current.update();
+        } else {
+          persp.lookAt(
+            transform.target.x,
+            transform.target.y,
+            transform.target.z
+          );
+        }
       } else {
         persp.lookAt(
           transform.target.x,
@@ -340,18 +350,13 @@ export const ObserverCameraRig: React.FC<ObserverCameraRigProps> = ({
           transform.target.z
         );
       }
-    } else {
-      persp.lookAt(
-        transform.target.x,
-        transform.target.y,
-        transform.target.z
-      );
-    }
-    if (Math.abs(transform.pose.roll) > 1e-6) {
-      persp.rotateZ(transform.pose.roll);
-    }
-    persp.updateMatrixWorld();
-  };
+      if (Math.abs(transform.pose.roll) > 1e-6) {
+        persp.rotateZ(transform.pose.roll);
+      }
+      persp.updateMatrixWorld();
+    },
+    [camera, size.height, size.width],
+  );
 
   const handleControlsChange = (immediate = false) => {
     if (isFlushingDampingRef.current || !isOrbitEnabled || !controlsRef.current) {
@@ -420,6 +425,24 @@ export const ObserverCameraRig: React.FC<ObserverCameraRigProps> = ({
     controls.update();
     invalidate();
   }, [focusRequest, frameRef, camera, invalidate]);
+
+  // Reset view: cut straight to the fixed home overview. The control switches to Free Orbit
+  // first, and this runs before paint so no frame shows the previous mode's camera.
+  const lastResetSeqRef = useRef(0);
+  useLayoutEffect(() => {
+    if (!resetRequest || resetRequest.seq === lastResetSeqRef.current) return;
+    lastResetSeqRef.current = resetRequest.seq;
+    applyTransformImperatively(homeTransform, cameraMode, true);
+    onFreeOrbitPoseChange(homeTransform.pose, true);
+    invalidate();
+  }, [
+    resetRequest,
+    cameraMode,
+    homeTransform,
+    onFreeOrbitPoseChange,
+    invalidate,
+    applyTransformImperatively,
+  ]);
 
   // Apply initial camera pose on mount
   useEffect(() => {

@@ -1,4 +1,6 @@
+import { useMemo } from 'react';
 import type { BoundCue, CueType, FofDataset } from '../core/dataset';
+import { getPickableEntityLabels } from '../stage/pickableEntities';
 import type { EntityTelemetry } from '../core/crosslink';
 import type { ScriptSubState } from '../core/dataset';
 import { CrosshairIcon, PlayIcon, RepeatIcon } from './icons';
@@ -43,6 +45,15 @@ export function ActiveCueInspector({
   onFocusEntity,
   onClearEntity,
 }: ActiveCueInspectorProps) {
+  const pickableLabels = useMemo(
+    () => getPickableEntityLabels(dataset.score),
+    [dataset.score],
+  );
+  const pickHint =
+    pickableLabels.length > 0
+      ? `Click ${pickableLabels.join(', ')} or the stage camera in the 3D stage. Double-click to frame it.`
+      : 'Click the stage camera in the 3D stage.';
+
   return (
     <div className="auteur-pane-scroll flex h-full min-h-0 flex-col overflow-y-auto">
       <section className="border-b border-border-subtle px-3 py-2.5">
@@ -159,9 +170,7 @@ export function ActiveCueInspector({
         </header>
 
         {!selectedEntityId || !telemetry ? (
-          <p className="text-[11px] leading-relaxed text-text-faint">
-            Click a mannequin, prop or the camera frustum in the 3D stage.
-          </p>
+          <p className="text-[11px] leading-relaxed text-text-faint">{pickHint}</p>
         ) : (
           <>
             <div className="mb-2 flex items-center gap-2">

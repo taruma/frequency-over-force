@@ -7,7 +7,8 @@ export type ShortcutAction =
   | { kind: 'seek-relative'; deltaSec: number }
   | { kind: 'camera-mode'; mode: CameraViewMode }
   | { kind: 'toggle-film' }
-  | { kind: 'toggle-hud' };
+  | { kind: 'toggle-hud' }
+  | { kind: 'clear-selection' };
 
 export interface ShortcutEventLike {
   key: string;
@@ -57,6 +58,7 @@ export function resolveShortcut(event: ShortcutEventLike): ShortcutAction | null
   if (event.key === '3') return { kind: 'camera-mode', mode: 'stage-pov' };
   if (event.key === 'v' || event.key === 'V') return { kind: 'toggle-film' };
   if (event.key === 'h' || event.key === 'H') return { kind: 'toggle-hud' };
+  if (event.key === 'Escape') return { kind: 'clear-selection' };
   return null;
 }
 
@@ -67,6 +69,8 @@ export interface ShortcutHandlers {
   onSetCameraMode: (mode: CameraViewMode) => void;
   onToggleFilm: () => void;
   onToggleHud: () => void;
+  /** Escape: drop the current 3D selection. */
+  onClearSelection: () => void;
 }
 
 /** Binds the observatory's single-key shortcuts, guarded against text entry. */
@@ -98,6 +102,9 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers): void {
           break;
         case 'toggle-hud':
           current.onToggleHud();
+          break;
+        case 'clear-selection':
+          current.onClearSelection();
           break;
       }
     };

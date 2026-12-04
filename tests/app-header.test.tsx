@@ -30,8 +30,6 @@ function renderHeader(overrides: Record<string, unknown> = {}): string {
     <AppHeader
       shot={SHOT}
       shotCount={FOF_DATASET.shots.length}
-      cameraMode="scripted"
-      onSetCameraMode={() => {}}
       playerError={null}
       settings={SETTINGS}
       {...overrides}
@@ -83,11 +81,13 @@ describe('shot label split', () => {
 describe('app header', () => {
   it('keeps a single settings button instead of a row of toggles', () => {
     const html = renderHeader();
-    // Three camera views plus the one settings trigger — nothing else in the bar.
-    expect(html.split('<button').length - 1).toBe(4);
+    // The camera view switch moved to the diorama's own controls: only the settings trigger is left.
+    expect(html.split('<button').length - 1).toBe(1);
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain('aria-label="Settings"');
     expect(html).not.toContain('Reset HUD');
+    expect(html).not.toContain('Camera view');
+    expect(html).not.toContain('Free Orbit');
   });
 
   it('shows the active shot as its own detached readout', () => {
@@ -96,13 +96,6 @@ describe('app header', () => {
     expect(html).toContain('Shot 02/16');
     expect(html).toContain('>OTS<');
     expect(html).toContain('Mark — Spikes');
-  });
-
-  it('exposes the camera views as a pressed group, not a tablist', () => {
-    const html = renderHeader();
-    expect(html).toContain('aria-label="Camera view"');
-    expect(html).not.toContain('role="tablist"');
-    expect(html.match(/aria-pressed="true"/g)?.length).toBe(1);
   });
 
   it('carries a player error next to the title', () => {

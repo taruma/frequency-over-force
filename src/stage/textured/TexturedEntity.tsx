@@ -1,7 +1,8 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type { Group, MeshStandardMaterial } from 'three';
 import type { EvaluatedEntityState, StageFrame } from '../../core/stage/types';
+import { ENTITY_HOVER_HINT, useEntityPointer } from '../useEntityPointer';
 import {
   resolveGatedStateInto,
   STAGE_FRAME_PRIORITY,
@@ -32,6 +33,10 @@ export interface TexturedEntityProps {
   frameRef: React.RefObject<StageFrame>;
   uiFrame?: StageFrame;
   onSelect?: (entityId: string) => void;
+  /** Double-click: frame this prop in free orbit. */
+  onFocus?: (entityId: string) => void;
+  /** False when the pointer must pass through this prop instead of picking it. */
+  pickable?: boolean;
 }
 
 /**
@@ -49,6 +54,8 @@ const TexturedEntityComponent: React.FC<TexturedEntityProps> = ({
   frameRef,
   uiFrame,
   onSelect,
+  onFocus,
+  pickable = true,
 }) => {
   const groupRef = useRef<Group | null>(null);
   const tiltGroupRef = useRef<Group | null>(null);
@@ -56,6 +63,20 @@ const TexturedEntityComponent: React.FC<TexturedEntityProps> = ({
   const scaleGroupRef = useRef<Group | null>(null);
   const lastSyncedEntityRef = useRef<EvaluatedEntityState | null>(null);
   const { def, highlighted } = initialState;
+  const handleSelect = useCallback(() => {
+    onSelect?.(entityId);
+  }, [onSelect, entityId]);
+  const handleFocus = useCallback(() => {
+    onFocus?.(entityId);
+  }, [onFocus, entityId]);
+  const pointerHandlers = useEntityPointer({
+    id: entityId,
+    label: def.label,
+    hint: ENTITY_HOVER_HINT,
+    enabled: pickable,
+    onSelect: handleSelect,
+    onFocus: handleFocus,
+  });
   const baseWidth = def.width ?? def.radius * 2;
   const baseDepth = def.depth ?? def.radius * 2;
   const height = def.height;
@@ -150,13 +171,7 @@ const TexturedEntityComponent: React.FC<TexturedEntityProps> = ({
   if (!parts) return null;
 
   return (
-    <group
-      ref={groupRef}
-      onClick={(event) => {
-        event.stopPropagation();
-        onSelect?.(entityId);
-      }}
-    >
+    <group ref={groupRef} {...pointerHandlers}>
       <group ref={tiltGroupRef}>
         <group ref={pivotOffsetRef}>
           <group ref={scaleGroupRef}>
@@ -191,6 +206,8 @@ function areTexturedEntityPropsEqual(
     prev.entityId === next.entityId &&
     prev.frameRef === next.frameRef &&
     prev.onSelect === next.onSelect &&
+    prev.onFocus === next.onFocus &&
+    (prev.pickable ?? true) === (next.pickable ?? true) &&
     prev.initialState.def === next.initialState.def &&
     prev.initialState.cueId === next.initialState.cueId &&
     prev.initialState.highlighted === next.initialState.highlighted &&

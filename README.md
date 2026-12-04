@@ -36,7 +36,8 @@ YouTube host underneath is never unmounted.
 
 The 3D stage fills the whole viewport under a 48px header. Everything else is a HUD layer of
 draggable windows floating above it — the WebGL canvas is never resized or re-rendered when a
-panel moves.
+panel moves. The diorama's own view controls (camera view switch and `Reset view`) sit in its
+bottom-right corner, underneath those windows.
 
 - **Auteur Script** — the compact now-line (only the Macro-States firing right now); `Full script`
   expands the whole reader in place.
@@ -47,6 +48,39 @@ The default arrangement puts the **reference film top-left**, the script beside 
 top-right and the **timeline centred along the bottom edge**. Every window stays draggable and
 resizable; `Reset HUD` in the settings menu restores positions, panel choice, master opacity and
 every window's own opacity together.
+
+### Stage
+
+The diorama is the app's only direct-manipulation surface, and it answers the pointer only where
+the choreography does: the entities the blocking or a shot uses (Mark, Robert, the metronome) plus
+the stage camera. Everything else is set dressing — the riser, the chalkboard, the desk, the lamp,
+the floor marks — and carries no pointer handlers, so the pointer passes through it to whatever
+stands behind, and a click on it clears the selection like a click on the empty stage. The script
+and the Inspector still cross-link to every entity, pickable or not.
+
+- **Hover** — a pickable entity or the stage camera shows its name in a tooltip, takes the pointer
+  cursor and gets a light marker: a ring on the ground under figures and floor marks, an outline on
+  the top face of props (the camera body glows instead). The marker is a core stroke with a
+  contrasting edge, so it reads on light and dark surfaces alike. Wherever the view can be orbited
+  the cursor reads `grab`, and `grabbing` while a drag is in progress.
+- **Click** — selects the nearest pickable object under the pointer, which keeps the amber marker;
+  the Inspector, the script and the timeline cross-link to it. A drag that happens to start and end
+  on the same object orbits the view without selecting it.
+- **Double-click** — frames the object in Free Orbit, the same as `Focus in 3D` in the Inspector.
+- **Click the empty stage** (or press `Esc`) — clears the selection.
+- **Orbit / zoom / pan** — drag, wheel and right-drag in Free Orbit, and in Scripted view while
+  paused. The scripted camera stays locked during playback, and Stage POV is the stage camera's
+  own view.
+- **View controls** — the diorama's own control stack in its bottom-right corner, with the camera
+  view switch (**Scripted** / **Free Orbit** / **Stage POV**, each showing its `1` `2` `3` key) and
+  **Reset view** merged into one stack. Reset view always switches to **Free Orbit** and cuts the
+  camera back to one fixed home overview (the film's opening wide master), whatever the playhead is
+  doing and whatever view was active — so the view you asked for survives playback and scrubbing.
+  The stack belongs to the diorama, not the HUD: no panel setting hides it, and HUD windows float
+  above it.
+
+Only the camera **body** is clickable. The frustum rays and the translucent focus plane are
+illustrations, and a click passes through them to whatever stands behind.
 
 ### Windows
 
@@ -63,9 +97,9 @@ the film.
 
 The 48px bar has three zones: the title on the left, the **active shot** as its own detached
 readout in the middle (`SHOT 02/16 · OTS · Mark — Spikes`, where the framing type is lifted from
-the shot's own label), and the controls on the right. The controls are the **camera view** switch
-(Scripted / Free Orbit / Stage POV, each showing its `1` `2` `3` key) and one **Settings** button.
-A player error chip appears beside the title only while there is an error.
+the shot's own label), and the controls on the right. The only control is one **Settings** button:
+the camera view switch is not in the bar — it is part of the diorama's own view controls, next to
+`Reset view`. A player error chip appears beside the title only while there is an error.
 
 The **Settings** popover is the single place for everything that is not a camera view:
 
@@ -82,13 +116,15 @@ The **Settings** popover is the single place for everything that is not a camera
   **Textured** figures painted in code like the set (Mark in a navy shirt with rolled sleeves and
   grey trousers, Robert in a maroon sweater with glasses). Floor marks stay blueprint in every
   combination, both choices are remembered across reloads, and blocking, cameras and the clock are
-  untouched. No image files are shipped: every surface is painted at runtime from fixed seeds.
+  untouched. Both looks sit on the app's light backdrop. No image files are shipped: every surface
+  is painted at runtime from fixed seeds.
 - **Footer** — the clock status (`youtube · playing`, active cue and Sub-State counts) and
   `Reset HUD`.
 
-While the popover has focus its controls own the keyboard: Space and Enter activate the focused
-control instead of reaching the global play shortcut, Escape closes it and returns focus to the
-button, and tabbing out closes it.
+While a popover has focus its controls own only the keys they use: Space and Enter activate the
+focused control instead of reaching the global play shortcut, Escape closes it and tabbing out
+closes it. Every other shortcut (arrows, `1` `2` `3`, `H`, `V`, `[` `]`) keeps working, and closing a
+menu with the pointer hands the whole keyboard back; a keyboard user keeps focus on the button.
 
 The reference film window's header carries a **view toggle** (`Stage POV` / `Scripted`, switching
 between the stage camera and the scripted camera), **Replay** (back to the start, then play) and
@@ -113,6 +149,7 @@ instead of mounting the stage.
 | `1` / `2` / `3` | Scripted Observer / Free Orbit / Stage Cam POV |
 | `V` | Show / hide the floating reference film |
 | `H` | Show / hide the HUD panels |
+| `Esc` | Clear the 3D selection (closes an open menu first) |
 
 All single-key shortcuts are ignored while typing in an `<input>`, `<textarea>`,
 `<select>` or contenteditable node, and when Ctrl/Alt/Meta is held.

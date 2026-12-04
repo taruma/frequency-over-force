@@ -21,6 +21,7 @@ import type { FigureLook, StageLook } from '../stage/textured/stageLook';
 import { ActiveCueInspector } from '../ui/ActiveCueInspector';
 import { AppHeader } from '../ui/AppHeader';
 import { CueTimeline } from '../ui/CueTimeline';
+import { DioramaViewControls } from '../ui/DioramaViewControls';
 import { FilmPanel } from '../ui/FilmPanel';
 import { HudPanel } from '../ui/HudPanel';
 import type { HudWindowControls } from '../ui/HudWindowMenu';
@@ -191,6 +192,7 @@ export function ObservatoryApp() {
   }, [loop]);
 
   const snapshot = loop.uiSnapshot;
+  const { setCameraMode } = loop;
 
   // Tier 2: cue and script state resolve from the ~10Hz snapshot, never from a second clock.
   const activeCues = useMemo(
@@ -330,11 +332,30 @@ export function ObservatoryApp() {
     if (!clock.isPlaying) clock.togglePlay();
   };
 
-  const handleFocusEntity = (entityId: string) => {
-    focusSeqRef.current += 1;
-    setFocusRequest({ entityId, seq: focusSeqRef.current });
-    loop.setCameraMode('free');
-  };
+  const handleFocusEntity = useCallback(
+    (entityId: string) => {
+      focusSeqRef.current += 1;
+      setFocusRequest({ entityId, seq: focusSeqRef.current });
+      setCameraMode('free');
+    },
+    [setCameraMode],
+  );
+
+  const handleSelectStageCamera = useCallback(() => {
+    setCameraMode('stage-pov');
+  }, [setCameraMode]);
+
+  // Reset view, the diorama's own control: Free Orbit at the fixed home overview, so the view
+  // the user asked for survives playback and scrubbing.
+  const [viewResetRequest, setViewResetRequest] = useState<{ seq: number } | null>(null);
+  const handleResetView = useCallback(() => {
+    setCameraMode('free');
+    setViewResetRequest((prev) => ({ seq: (prev?.seq ?? 0) + 1 }));
+  }, [setCameraMode]);
+
+  const handleClearSelection = useCallback(() => {
+    setSelectedEntityId(null);
+  }, []);
 
   useKeyboardShortcuts({
     onTogglePlay: clock.togglePlay,
@@ -343,9 +364,10 @@ export function ObservatoryApp() {
       const driver = clock.driverRef.current;
       if (driver) clock.seek(driver.getCurrentTime() + deltaSec);
     },
-    onSetCameraMode: loop.setCameraMode,
+    onSetCameraMode: setCameraMode,
     onToggleFilm: () => togglePanel('film'),
     onToggleHud: () => setHudEnabled((enabled) => !enabled),
+    onClearSelection: handleClearSelection,
   });
 
   const handleSelectSubState = (subStateId: string) => {
@@ -373,8 +395,6 @@ export function ObservatoryApp() {
       <AppHeader
         shot={activeShot}
         shotCount={dataset.shots.length}
-        cameraMode={loop.cameraMode}
-        onSetCameraMode={loop.setCameraMode}
         playerError={hudPlayerError}
         settings={{
           hudEnabled,
@@ -405,13 +425,21 @@ export function ObservatoryApp() {
             evaluateTick60fps={loop.evaluateTick60fps}
             onFreeOrbitPoseChange={loop.notifyFreeOrbitChange}
             onSelectEntity={setSelectedEntityId}
-            onSelectStageCamera={() => loop.setCameraMode('stage-pov')}
+            onFocusEntity={handleFocusEntity}
+            onSelectStageCamera={handleSelectStageCamera}
             selectedEntityId={selectedEntityId}
             focusRequest={focusRequest}
+            resetRequest={viewResetRequest}
             look={stageLook}
             figureLook={figureLook}
           />
         </div>
+
+        <DioramaViewControls
+          cameraMode={loop.cameraMode}
+          onSetCameraMode={setCameraMode}
+          onResetView={handleResetView}
+        />
 
         {layout && bounds && scriptRect && (
           <div

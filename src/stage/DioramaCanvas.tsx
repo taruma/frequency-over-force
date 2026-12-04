@@ -11,11 +11,12 @@
  *
  * Performance Architecture:
  *   - `frameloop` is 'always' while playing and 'demand' while paused.
- *   - In demand mode frames are only requested on prop changes, resize and explicit
- *     orbit interaction - never on a timer.
+ *   - In demand mode frames are only requested on prop changes, resize and pointer
+ *     or orbit interaction - never on a timer.
  */
 
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import type {
   CameraViewMode,
@@ -23,14 +24,17 @@ import type {
   StageFrame,
   StageScore,
 } from '../core/stage/types';
+import { computeStageFrame } from '../core/stage';
 import { BlueprintStageScene } from './BlueprintStageScene';
 import { ObserverCameraRig } from './ObserverCameraRig';
 import { StageCameraRig } from './StageCameraRig';
-import { SelectionRing } from './SelectionRing';
+import { HoverRing, SelectionRing } from './SelectionRing';
 import { getDioramaThemeColors } from './dioramaTheme';
+import { getHoverTarget, setHoverTarget, subscribeHover } from './hoverChannel';
+import { isObserverOrbitEnabled } from './observerOrbit';
+import { CLICK_SLOP_PX } from './pointerInteractions';
 import { STAGE_FRAME_PRIORITY } from './stageSyncGate';
 import {
-  TEXTURED_LOOK_BACKGROUND,
   TEXTURED_LOOK_FOG_FAR,
   TEXTURED_LOOK_FOG_NEAR,
   type FigureLook,
@@ -46,15 +50,32 @@ export interface DioramaCanvasProps {
   lastManualSeekIdRef: React.RefObject<number>;
   evaluateTick60fps: () => StageFrame;
   onFreeOrbitPoseChange: (pose: SphericalPose, immediate?: boolean) => void;
-  onSelectEntity?: (entityId: string) => void;
+  /** Selects an entity; `null` clears the selection when the stage itself is clicked. */
+  onSelectEntity?: (entityId: string | null) => void;
+  /** Double-click: frame an entity in free orbit. */
+  onFocusEntity?: (entityId: string) => void;
   onSelectStageCamera?: () => void;
   selectedEntityId?: string | null;
   focusRequest?: { entityId: string; seq: number } | null;
+  /** Reset view: a new `seq` cuts the observer to the fixed home overview. */
+  resetRequest?: { seq: number } | null;
   /** Blueprint diorama (default) or the procedurally textured lecture hall. */
   look: StageLook;
   /** Blueprint mannequins (default) or the procedurally textured figures. */
   figureLook: FigureLook;
 }
+
+/**
+ * Hover marker per look: a core stroke with a contrasting edge under it, so it reads on the
+ * light blueprint floor and on the dark deck alike (and the reverse in the dim hall).
+ */
+const HOVER_RING_COLOR: Record<StageLook, { core: string; halo: string }> = {
+  blueprint: { core: '#1c1917', halo: '#ffffff' },
+  textured: { core: '#ffffff', halo: '#1c1917' },
+};
+
+/** Gap between the pointer and the hover tooltip, and the smallest gap to the stage edge. */
+const TOOLTIP_OFFSET = { x: 14, y: 18, edge: 8 } as const;
 
 /**
  * Runs the parent-owned stateless frame evaluator once per frame, before the
@@ -69,8 +90,8 @@ const FrameLoopTicker: React.FC<{ onTick: () => void }> = ({ onTick }) => {
 
 /**
  * Demand-mode scheduler: re-evaluates and requests a frame whenever the React
- * snapshot, the score, the camera mode, the stage or figure look or the canvas
- * size changes while paused.
+ * snapshot, the score, the camera mode, the stage or figure look, the selection or the
+ * canvas size changes while paused.
  */
 const CanvasDemandInvalidator: React.FC<{
   score: StageScore;
@@ -78,6 +99,7 @@ const CanvasDemandInvalidator: React.FC<{
   look: StageLook;
   figureLook: FigureLook;
   isPlaying: boolean;
+  selectedEntityId: string | null;
   uiFrame: StageFrame;
   frameRef: React.RefObject<StageFrame>;
   evaluateTick60fps: () => StageFrame;
@@ -87,6 +109,7 @@ const CanvasDemandInvalidator: React.FC<{
   look,
   figureLook,
   isPlaying,
+  selectedEntityId,
   uiFrame,
   frameRef,
   evaluateTick60fps,
@@ -95,9 +118,14 @@ const CanvasDemandInvalidator: React.FC<{
   const size = useThree((state) => state.size);
 
   React.useLayoutEffect(() => {
-    if (isPlaying) return;
-    const frame = evaluateTick60fps();
-    if (frame) frameRef.current = frame;
+    // While playing, the 60fps tick already evaluates every rendered frame.
+    if (!isPlaying) {
+      const frame = evaluateTick60fps();
+      if (frame) frameRef.current = frame;
+    }
+    // R3F's setFrameloop neither restarts a stopped loop nor draws a frame, so both
+    // transitions need an explicit wake: 'always' has to resume rendering, and 'demand'
+    // has to paint the paused frame.
     invalidate();
   }, [
     score,
@@ -105,6 +133,7 @@ const CanvasDemandInvalidator: React.FC<{
     look,
     figureLook,
     isPlaying,
+    selectedEntityId,
     uiFrame,
     frameRef,
     size.width,
@@ -138,9 +167,11 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
   evaluateTick60fps,
   onFreeOrbitPoseChange,
   onSelectEntity,
+  onFocusEntity,
   onSelectStageCamera,
   selectedEntityId = null,
   focusRequest = null,
+  resetRequest = null,
   look,
   figureLook,
 }) => {
@@ -149,14 +180,137 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
   const dpr = useMemo<[number, number]>(() => [1, 1.5], []);
   const isTextured = look === 'textured';
 
+  // The film's opening wide master: the one fixed overview the reset control returns to,
+  // whatever the playhead is doing.
+  const homeTransform = useMemo(
+    () => computeStageFrame(0, score).observerCamera.transform,
+    [score],
+  );
+
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const tooltipLabelRef = useRef<HTMLSpanElement | null>(null);
+  const tooltipHintRef = useRef<HTMLSpanElement | null>(null);
+  const tooltipSizeRef = useRef({ width: 0, height: 0 });
+  const pointerRef = useRef({ x: 0, y: 0, known: false });
+  const pressRef = useRef({ active: false, x: 0, y: 0 });
+  const isDraggingRef = useRef(false);
+  const isOrbitEnabledRef = useRef(false);
+
   // The parent owns the clock; the canvas only asks for the evaluated frame.
   const handleEvaluateTick = useCallback(() => {
     const frame = evaluateTick60fps();
     if (frame) frameRef.current = frame;
   }, [evaluateTick60fps, frameRef]);
 
+  /** A pickable object under the pointer, an orbitable stage, or neither. */
+  const applyCursor = useCallback(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    if (getHoverTarget()) el.style.cursor = 'pointer';
+    else if (isOrbitEnabledRef.current) el.style.cursor = isDraggingRef.current ? 'grabbing' : 'grab';
+    else el.style.cursor = 'default';
+  }, []);
+
+  /** Keeps the hover tooltip beside the pointer and inside the stage. */
+  const placeTooltip = useCallback(() => {
+    const tip = tooltipRef.current;
+    const wrapper = wrapperRef.current;
+    const pointer = pointerRef.current;
+    if (!tip || !wrapper || tip.hidden || !pointer.known) return;
+    const bounds = wrapper.getBoundingClientRect();
+    const { width, height } = tooltipSizeRef.current;
+    const x = pointer.x - bounds.left + TOOLTIP_OFFSET.x;
+    const y = pointer.y - bounds.top + TOOLTIP_OFFSET.y;
+    const clampedX = Math.max(TOOLTIP_OFFSET.edge, Math.min(x, bounds.width - width - TOOLTIP_OFFSET.edge));
+    const clampedY = Math.max(TOOLTIP_OFFSET.edge, Math.min(y, bounds.height - height - TOOLTIP_OFFSET.edge));
+    tip.style.transform = `translate3d(${Math.round(clampedX)}px,${Math.round(clampedY)}px,0)`;
+  }, []);
+
+  const rememberPointer = useCallback((clientX: number, clientY: number) => {
+    const pointer = pointerRef.current;
+    pointer.x = clientX;
+    pointer.y = clientY;
+    pointer.known = true;
+  }, []);
+
+  const handlePointerDown = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      const press = pressRef.current;
+      press.active = event.button === 0;
+      press.x = event.clientX;
+      press.y = event.clientY;
+      rememberPointer(event.clientX, event.clientY);
+    },
+    [rememberPointer],
+  );
+
+  const handlePointerMove = useCallback(
+    (event: ReactPointerEvent<HTMLDivElement>) => {
+      rememberPointer(event.clientX, event.clientY);
+      const press = pressRef.current;
+      const travelled = Math.hypot(event.clientX - press.x, event.clientY - press.y);
+      if (press.active && !isDraggingRef.current && travelled > CLICK_SLOP_PX) {
+        isDraggingRef.current = true;
+        applyCursor();
+      }
+      placeTooltip();
+    },
+    [applyCursor, placeTooltip, rememberPointer],
+  );
+
+  const handlePointerRelease = useCallback(() => {
+    pressRef.current.active = false;
+    isDraggingRef.current = false;
+    applyCursor();
+  }, [applyCursor]);
+
+  const handlePointerLeave = useCallback(() => {
+    pressRef.current.active = false;
+    isDraggingRef.current = false;
+    setHoverTarget(null);
+    applyCursor();
+  }, [applyCursor]);
+
+  const handlePointerMissed = useCallback(() => {
+    onSelectEntity?.(null);
+  }, [onSelectEntity]);
+
+  useEffect(() => {
+    isOrbitEnabledRef.current = isObserverOrbitEnabled(cameraMode, isPlaying);
+    // A camera cut, or the stage moving under a still pointer during playback, can leave a
+    // hover resolved against a view that no longer exists.
+    setHoverTarget(null);
+    applyCursor();
+  }, [cameraMode, isPlaying, applyCursor]);
+
+  useEffect(() => {
+    return subscribeHover((target) => {
+      const tip = tooltipRef.current;
+      if (tip) {
+        if (target) {
+          if (tooltipLabelRef.current) tooltipLabelRef.current.textContent = target.label;
+          if (tooltipHintRef.current) tooltipHintRef.current.textContent = target.hint;
+          tip.hidden = false;
+          tooltipSizeRef.current.width = tip.offsetWidth;
+          tooltipSizeRef.current.height = tip.offsetHeight;
+          placeTooltip();
+        } else {
+          tip.hidden = true;
+        }
+      }
+      applyCursor();
+    });
+  }, [applyCursor, placeTooltip]);
+
   return (
     <div
+      ref={wrapperRef}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerRelease}
+      onPointerCancel={handlePointerRelease}
+      onPointerLeave={handlePointerLeave}
       style={{
         position: 'relative',
         width: '100%',
@@ -175,15 +329,14 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
           far: 250,
           position: [4.5, 3.5, 6.0],
         }}
+        onPointerMissed={handlePointerMissed}
       >
-        <color
-          attach="background"
-          args={[isTextured ? TEXTURED_LOOK_BACKGROUND : themeColors.bg]}
-        />
+        {/* Every look sits on the app's light theme; the looks only differ in fog depth. */}
+        <color attach="background" args={[themeColors.bg]} />
         <fog
           attach="fog"
           args={[
-            isTextured ? TEXTURED_LOOK_BACKGROUND : themeColors.fog,
+            themeColors.fog,
             isTextured ? TEXTURED_LOOK_FOG_NEAR : 45,
             isTextured ? TEXTURED_LOOK_FOG_FAR : 160,
           ]}
@@ -199,6 +352,7 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
           look={look}
           figureLook={figureLook}
           isPlaying={isPlaying}
+          selectedEntityId={selectedEntityId}
           uiFrame={uiFrame}
           frameRef={frameRef}
           evaluateTick60fps={evaluateTick60fps}
@@ -210,6 +364,7 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
           frameRef={frameRef}
           uiFrame={uiFrame}
           onSelectEntity={onSelectEntity}
+          onFocusEntity={onFocusEntity}
           look={look}
           figureLook={figureLook}
         />
@@ -223,6 +378,8 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
           lastManualSeekIdRef={lastManualSeekIdRef}
           onFreeOrbitPoseChange={onFreeOrbitPoseChange}
           focusRequest={focusRequest}
+          homeTransform={homeTransform}
+          resetRequest={resetRequest}
         />
 
         {/* 3. Illustrative Stage Camera with Rectangular Film Gate Frustum */}
@@ -233,9 +390,32 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
           onSelectStageCamera={onSelectStageCamera}
         />
 
-        {/* 4. Selection ring following the selected entity */}
+        {/* 4. Markers: the selected entity, and the hovered one */}
         <SelectionRing frameRef={frameRef} entityId={selectedEntityId} />
+        <HoverRing
+          frameRef={frameRef}
+          selectedEntityId={selectedEntityId}
+          color={HOVER_RING_COLOR[look].core}
+          haloColor={HOVER_RING_COLOR[look].halo}
+        />
       </Canvas>
+
+      {/* Hover tooltip: its text and position are written imperatively from the hover channel. */}
+      <div
+        ref={tooltipRef}
+        hidden
+        aria-hidden="true"
+        className="pointer-events-none absolute left-0 top-0 z-10 max-w-[260px] rounded-lg border border-border-main bg-surface/95 px-2 py-1 shadow-md"
+      >
+        <span
+          ref={tooltipLabelRef}
+          className="block text-[11px] font-semibold leading-tight text-text-main"
+        />
+        <span
+          ref={tooltipHintRef}
+          className="mt-0.5 block text-[10px] leading-tight text-text-faint"
+        />
+      </div>
     </div>
   );
 };

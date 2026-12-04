@@ -12,7 +12,7 @@
  * Floor marks keep the blueprint renderer in every combination.
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import type {
   StageFrame,
   StageScore,
@@ -33,12 +33,15 @@ import { TexturedEntity } from './textured/TexturedEntity';
 import { TexturedFigure } from './textured/TexturedFigure';
 import { TexturedEnvironment } from './textured/TexturedEnvironment';
 import { TexturedStageSet } from './textured/TexturedStageSet';
+import { getPickableEntityIds } from './pickableEntities';
 
 export interface BlueprintStageSceneProps {
   score: StageScore;
   frameRef: React.RefObject<StageFrame>;
   uiFrame: StageFrame;
   onSelectEntity?: (entityId: string) => void;
+  /** Double-click: frame an entity in free orbit. */
+  onFocusEntity?: (entityId: string) => void;
   look?: StageLook;
   figureLook?: FigureLook;
 }
@@ -48,6 +51,7 @@ export const BlueprintStageScene: React.FC<BlueprintStageSceneProps> = ({
   frameRef,
   uiFrame,
   onSelectEntity,
+  onFocusEntity,
   look = 'blueprint',
   figureLook = 'blueprint',
 }) => {
@@ -57,6 +61,8 @@ export const BlueprintStageScene: React.FC<BlueprintStageSceneProps> = ({
   const visibleEntities = uiFrame.entitiesList.filter((ent) =>
     isEntityVisuallyVisible(ent.def, stageDisplay)
   );
+  // Only what the blocking or a shot uses answers the pointer; the rest is set dressing.
+  const pickableEntityIds = useMemo(() => getPickableEntityIds(score), [score]);
 
   return (
     <group>
@@ -98,6 +104,8 @@ export const BlueprintStageScene: React.FC<BlueprintStageSceneProps> = ({
               frameRef={frameRef}
               uiFrame={uiFrame}
               onSelect={onSelectEntity}
+              onFocus={onFocusEntity}
+              pickable={pickableEntityIds.has(entityState.id)}
             />
           );
         }
@@ -115,6 +123,8 @@ export const BlueprintStageScene: React.FC<BlueprintStageSceneProps> = ({
               uiFrame={uiFrame}
               showArrows={stageDisplay.showArrows}
               onSelect={onSelectEntity}
+              onFocus={onFocusEntity}
+              pickable={pickableEntityIds.has(entityState.id)}
             />
           );
         }
@@ -126,6 +136,8 @@ export const BlueprintStageScene: React.FC<BlueprintStageSceneProps> = ({
             frameRef={frameRef}
             uiFrame={uiFrame}
             onSelect={onSelectEntity}
+            onFocus={onFocusEntity}
+            pickable={pickableEntityIds.has(entityState.id)}
             showArrows={stageDisplay.showArrows}
             showFootprints={stageDisplay.showFootprints}
           />

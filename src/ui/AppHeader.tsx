@@ -1,27 +1,13 @@
-import type { CameraViewMode, ShotCue } from '../core/stage';
+import type { ShotCue } from '../core/stage';
 import type { MediaPlayerError } from '../media/mediaTypes';
-import { CameraIcon, OrbitIcon, RouteIcon } from './icons';
 import { SettingsMenu, type SettingsMenuProps } from './SettingsMenu';
 import { splitShotLabel } from './shotLabel';
 import { UI_TOKENS } from './tokens';
-
-const CAMERA_MODES: ReadonlyArray<{
-  mode: CameraViewMode;
-  label: string;
-  shortcut: string;
-  Icon: typeof RouteIcon;
-}> = [
-  { mode: 'scripted', label: 'Scripted', shortcut: '1', Icon: RouteIcon },
-  { mode: 'free', label: 'Free Orbit', shortcut: '2', Icon: OrbitIcon },
-  { mode: 'stage-pov', label: 'Stage POV', shortcut: '3', Icon: CameraIcon },
-];
 
 export interface AppHeaderProps {
   /** Coverage shot active at the current timestamp, or null before the first shot. */
   shot: ShotCue | null;
   shotCount: number;
-  cameraMode: CameraViewMode;
-  onSetCameraMode: (mode: CameraViewMode) => void;
   /** Player failure surfaced next to the title; the film window shows the detail. */
   playerError: MediaPlayerError | null;
   settings: SettingsMenuProps;
@@ -63,55 +49,11 @@ function ShotReadout({ shot, shotCount }: { shot: ShotCue | null; shotCount: num
 }
 
 /**
- * Camera view switch. Three mutually exclusive modes with single-key shortcuts,
- * so it is a pressed-button group rather than a tablist: there is no tab panel
- * for these buttons to own.
- */
-function CameraViewSwitch({
-  cameraMode,
-  onSetCameraMode,
-}: {
-  cameraMode: CameraViewMode;
-  onSetCameraMode: (mode: CameraViewMode) => void;
-}) {
-  return (
-    <div role="group" aria-label="Camera view" className={UI_TOKENS.button.segmentedGroup}>
-      {CAMERA_MODES.map(({ mode, label, shortcut, Icon }) => {
-        const active = cameraMode === mode;
-        return (
-          <button
-            key={mode}
-            type="button"
-            aria-pressed={active}
-            title={label + ' (' + shortcut + ')'}
-            onClick={() => onSetCameraMode(mode)}
-            className={
-              active ? UI_TOKENS.button.segmentedItemActive : UI_TOKENS.button.segmentedItem
-            }
-          >
-            <Icon className={'h-3.5 w-3.5 shrink-0 ' + (active ? 'text-text-main' : 'text-text-faint')} />
-            <span>{label}</span>
-            <kbd className={UI_TOKENS.kbd + ' hidden xl:inline-flex'}>{shortcut}</kbd>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-/**
  * Application bar in three zones: identity on the left, the detached shot
- * readout in the middle, and the controls on the right — a camera view switch
- * plus the single settings button.
+ * readout in the middle, and the single settings button on the right. The camera
+ * view switch is not here: it belongs to the diorama's own controls.
  */
-export function AppHeader({
-  shot,
-  shotCount,
-  cameraMode,
-  onSetCameraMode,
-  playerError,
-  settings,
-}: AppHeaderProps) {
+export function AppHeader({ shot, shotCount, playerError, settings }: AppHeaderProps) {
   return (
     <header className={UI_TOKENS.layout.appHeader}>
       <div className="flex min-w-0 items-center gap-2">
@@ -142,7 +84,6 @@ export function AppHeader({
       <ShotReadout shot={shot} shotCount={shotCount} />
 
       <div className="flex min-w-0 items-center justify-end gap-1.5">
-        <CameraViewSwitch cameraMode={cameraMode} onSetCameraMode={onSetCameraMode} />
         <SettingsMenu {...settings} />
       </div>
     </header>

@@ -17,8 +17,10 @@ export const STAGE_LOOK_LABELS: Readonly<Record<StageLook, string>> = {
   textured: 'Textured',
 };
 
-/** Background and fog colour of the textured look (dark, warm lecture hall). */
-export const TEXTURED_LOOK_BACKGROUND = '#15110e';
+/**
+ * Fog depth of the textured look. Its colour, like the canvas background, comes from
+ * the light diorama theme so the hall sits on the app's Warm Stone backdrop.
+ */
 export const TEXTURED_LOOK_FOG_NEAR = 26;
 export const TEXTURED_LOOK_FOG_FAR = 92;
 

@@ -1,8 +1,9 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import type { Group, MeshStandardMaterial } from 'three';
 import type { EvaluatedEntityState, StageFrame } from '../../core/stage/types';
+import { ENTITY_HOVER_HINT, useEntityPointer } from '../useEntityPointer';
 import {
   resolveGatedStateInto,
   STAGE_FRAME_PRIORITY,
@@ -34,6 +35,10 @@ export interface TexturedFigureProps {
   uiFrame?: StageFrame;
   showArrows?: boolean;
   onSelect?: (entityId: string) => void;
+  /** Double-click: frame this figure in free orbit. */
+  onFocus?: (entityId: string) => void;
+  /** False when the pointer must pass through this figure instead of picking it. */
+  pickable?: boolean;
 }
 
 /**
@@ -53,6 +58,8 @@ const TexturedFigureComponent: React.FC<TexturedFigureProps> = ({
   uiFrame,
   showArrows = true,
   onSelect,
+  onFocus,
+  pickable = true,
 }) => {
   const groupRef = useRef<Group | null>(null);
   const tiltGroupRef = useRef<Group | null>(null);
@@ -60,6 +67,20 @@ const TexturedFigureComponent: React.FC<TexturedFigureProps> = ({
   const scaleGroupRef = useRef<Group | null>(null);
   const lastSyncedEntityRef = useRef<EvaluatedEntityState | null>(null);
   const { def, highlighted } = initialState;
+  const handleSelect = useCallback(() => {
+    onSelect?.(entityId);
+  }, [onSelect, entityId]);
+  const handleFocus = useCallback(() => {
+    onFocus?.(entityId);
+  }, [onFocus, entityId]);
+  const pointerHandlers = useEntityPointer({
+    id: entityId,
+    label: def.label,
+    hint: ENTITY_HOVER_HINT,
+    enabled: pickable,
+    onSelect: handleSelect,
+    onFocus: handleFocus,
+  });
   const color = def.color;
   const baseWidth = def.width ?? def.radius * 2;
   const baseDepth = def.depth ?? def.radius * 2;
@@ -164,13 +185,7 @@ const TexturedFigureComponent: React.FC<TexturedFigureProps> = ({
   }, STAGE_FRAME_PRIORITY.RIG_TRANSFORMS);
 
   return (
-    <group
-      ref={groupRef}
-      onClick={(event) => {
-        event.stopPropagation();
-        onSelect?.(entityId);
-      }}
-    >
+    <group ref={groupRef} {...pointerHandlers}>
       {showArrows && (
         <Line
           points={forwardIndicatorPoints}
@@ -201,6 +216,8 @@ function areTexturedFigurePropsEqual(
     prev.entityId === next.entityId &&
     prev.frameRef === next.frameRef &&
     prev.onSelect === next.onSelect &&
+    prev.onFocus === next.onFocus &&
+    (prev.pickable ?? true) === (next.pickable ?? true) &&
     (prev.showArrows ?? true) === (next.showArrows ?? true) &&
     prev.initialState.def === next.initialState.def &&
     prev.initialState.cueId === next.initialState.cueId &&
