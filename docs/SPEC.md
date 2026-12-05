@@ -1,6 +1,9 @@
-# SPEC.md — Frequency Over Force: Problem Space, Reference Map & Creative Brief
+# SPEC.md — Frequency Over Force: Problem Space, Reference Map & Data Reality
 
-This specification defines **what** we are building, **where** the existing *Frequency Over Force* assets and mechanics live across the three sibling repositories, and **which design problems** are intentionally left open for a reasoning/creative model to solve elegantly.
+This specification defines **what** we are building, **where** the existing *Frequency Over Force* assets and mechanics live across the three sibling repositories, and **what the data actually contains**.
+
+> [!IMPORTANT]
+> This is a living contract, not a build plan. `§3.2`, `§5.2` and `§5.3` are cited from source comments, test names and two HUD strings, so keep the section numbers stable when editing. The answers to the open design questions in §4 live in [`UI_PHILOSOPHY.md`](UI_PHILOSOPHY.md) and [`ARCHITECTURE.md`](ARCHITECTURE.md); what shipped when lives in [`BUILD_HISTORY.md`](BUILD_HISTORY.md).
 
 ---
 
@@ -74,9 +77,9 @@ The existing *Frequency Over Force* files have three subtle mismatches that the 
 
 ---
 
-## 4. Open Creative & Reasoning Design Space (Intentionally Left to You)
+## 4. Design Questions the Spec Left Open
 
-Rather than prescribing rigid wireframes or CSS classes, **solve these product/UX problems thoughtfully** while honoring [`AGENTS.md`](AGENTS.md):
+These four questions were deliberately left open, to be answered while honoring [`AGENTS.md`](../AGENTS.md). They stay here because the constraints they carry still bind the app.
 
 1. **Spatial Composition (3D Hero + YouTube + Script + Timeline):**
    - How should the pure WebGL 3D stage, the DOM YouTube player (Option 1), the Auteur Script `v0.4.0` reader, and the multi-track cue timeline share the viewport so the user feels inside a cohesive 3D observatory without cramped panels or hidden information?
@@ -87,9 +90,11 @@ Rather than prescribing rigid wireframes or CSS classes, **solve these product/U
    - How can you visualize Auteur Script `->` Sub-State chains so the user immediately sees *which Sub-State inside `S_n`* is firing right now, and how that compares against the 3D shot boundary on the timeline?
 3. **Visual Hierarchy & Accessibility:**
    - Design a clear, theme-coherent visual encoding for the cue categories (`shot`, `action`, `audio`, `dialogue`, `environment`) and Auteur Script tokens (`[CAM]`, `[BLOCK]`, `[ACT]`, `{dialogue}`, `<foley>`, `[STATE OUT]`) so neither the 3D viewport nor the script becomes visually noisy.
-     - **Resolved in Phase 7C.** Cue categories and script tokens share one colour language: each category maps onto a ScriptFlow phase or syntax token (`shot` → continuity, `action` → logic, `audio` → aesthetic, `dialogue` → the dialogue token, `environment` → opening), so a cue badge, its timeline bar and the matching script token are the same hue. A **resting** cue bar uses the category's outline tone and an **active** one its text tone, so the active set differs in tone as well as in position. The palette is emitted from `src/design/palette.ts` into `src/design/tokens.generated.css` and consumed by the 2D HUD and the 3D stage alike, so a refresh cannot move one without the other. `tests/contrast.test.ts` holds the floors: every declared text-on-surface pair ≥ 4.5:1, and non-text UI that identifies a control, a state or a badge ≥ 3:1 (control borders, badge and token outlines, the danger border, source-match borders, the playhead, the focus ring and the 3D markers). Structural hairlines (`--border-main`, `--border-subtle`, `--tok-rail`) are deliberately exempt — they divide surfaces and identify nothing. The 3D layer changes colour only: no geometry, material, light or camera.
+     - **Resolved.** Cue categories and script tokens share one colour language — `shot` → continuity, `action` → logic, `audio` → aesthetic, `dialogue` → the dialogue token, `environment` → opening — so a cue badge, its timeline bar and the matching script token are the same hue, and a resting cue bar uses the category's outline tone while an active one uses its text tone. The palette, the contrast floors and the structural-hairline exemption are in [`UI_PHILOSOPHY.md`](UI_PHILOSOPHY.md) §9.
 4. **Clean Internal Architecture:**
    - Choose the cleanest module boundaries, state containers, and build-time vs. startup compilation pipeline for this single-project app—keeping `src/core/` 100% pure and testable.
+
+**Where the answers live:** spatial composition and pause-time UX → [`UI_PHILOSOPHY.md`](UI_PHILOSOPHY.md); module boundaries, state containers and the compile pipeline → [`ARCHITECTURE.md`](ARCHITECTURE.md); vocabulary → [`GLOSSARY.md`](GLOSSARY.md).
 
 ---
 
