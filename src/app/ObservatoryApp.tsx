@@ -41,6 +41,7 @@ import {
   clearHudOpacity,
   clearHudVisibility,
   clampLayout,
+  clampRect,
   createDefaultLayout,
   createDefaultOpacity,
   createDefaultVisibility,
@@ -133,6 +134,10 @@ export function ObservatoryApp() {
   const [visibility, setVisibility] = useState<HudVisibility>(() => loadHudVisibility());
   const [hudOpacity, setHudOpacity] = useState<number>(() => loadHudOpacity());
   const [scriptExpanded, setScriptExpanded] = useState(false);
+  /** Size the expanded reader was resized to; null keeps the default expanded size. */
+  const [scriptExpandedSize, setScriptExpandedSize] = useState<{ w: number; h: number } | null>(
+    null,
+  );
 
   // Top-level view: which windows sit over the diorama. Switching only changes
   // visibility; the film host and the master clock are never touched.
@@ -203,6 +208,8 @@ export function ObservatoryApp() {
     clock.lastManualSeekIdRef,
     loopWindow,
     dataset.film.durationSec,
+    // The observatory opens on the reset view: Free Orbit at the fixed front view.
+    { initialCameraMode: 'free' },
   );
 
   useEffect(() => {
@@ -288,10 +295,10 @@ export function ObservatoryApp() {
   }, []);
 
   const commitScript = useCallback(
-    (next: HudRect) => {
+    (next: HudRect, rememberExpandedSize = true) => {
       setLayout((prev) => {
         if (!prev) return prev;
-        // While expanded the panel borrows its size from the expanded rect; only
+        // While expanded the window borrows its size from the expanded rect; only
         // the position the user dragged to is persisted.
         const updated = {
           ...prev,
@@ -300,6 +307,11 @@ export function ObservatoryApp() {
         saveHudLayout(updated);
         return updated;
       });
+      // The size the user gave the expanded reader is kept for this session; the layout
+      // store persists the compact rectangle only.
+      if (scriptExpanded && rememberExpandedSize) {
+        setScriptExpandedSize({ w: next.w, h: next.h });
+      }
     },
     [scriptExpanded],
   );
@@ -309,8 +321,12 @@ export function ObservatoryApp() {
     (id: HudPanelId) => {
       if (!bounds) return;
       const rect = createDefaultLayout(bounds)[id];
-      if (id === 'script') commitScript(rect);
-      else commitPanel(id, rect);
+      if (id === 'script') {
+        setScriptExpandedSize(null);
+        commitScript(rect, false);
+      } else {
+        commitPanel(id, rect);
+      }
     },
     [bounds, commitPanel, commitScript],
   );
@@ -333,6 +349,7 @@ export function ObservatoryApp() {
     clearHudOpacity();
     clearHudPanelSettings();
     setPanelSettings(createDefaultPanelSettings());
+    setScriptExpandedSize(null);
     setVisibility(createDefaultVisibility());
     setHudOpacity(createDefaultOpacity());
     if (bounds) setLayout(createDefaultLayout(bounds));
@@ -364,12 +381,20 @@ export function ObservatoryApp() {
   }, [setCameraMode]);
 
   // Reset view, the diorama's own control: Free Orbit at the fixed front view, so the view
-  // the user asked for survives playback and scrubbing.
-  const [viewResetRequest, setViewResetRequest] = useState<{ seq: number } | null>(null);
+  // the user asked for survives playback and scrubbing. The app opens in exactly that state,
+  // so a refresh and Reset view show the same thing: `seq: 1` is the first request and the
+  // camera rig applies it before the first paint.
+  const [viewResetRequest, setViewResetRequest] = useState<{ seq: number } | null>({ seq: 1 });
   const handleResetView = useCallback(() => {
     setCameraMode('free');
     setViewResetRequest((prev) => ({ seq: (prev?.seq ?? 0) + 1 }));
   }, [setCameraMode]);
+
+  /** Replay: jump back to the start and play, from the film window or the transport. */
+  const handleReplay = () => {
+    clock.seek(0);
+    if (!clock.isPlaying) clock.togglePlay();
+  };
 
   const handleClearSelection = useCallback(() => {
     setSelectedEntityId(null);
@@ -406,7 +431,11 @@ export function ObservatoryApp() {
   const scriptRect =
     layout && bounds
       ? scriptExpanded
-        ? scriptExpandedRect(layout.script, bounds)
+        ? clampRect(
+            { ...scriptExpandedRect(layout.script, bounds), ...scriptExpandedSize },
+            bounds,
+            PANEL_MIN.script,
+          )
         : layout.script
       : null;
 
@@ -473,10 +502,12 @@ export function ObservatoryApp() {
             driverRef={clock.driverRef}
             isPlaying={clock.isPlaying}
             playbackRate={clock.playbackRate}
+            isMuted={clock.isMuted}
             timestampSec={snapshot.timestampSec}
             durationSec={dataset.film.durationSec}
             onTogglePlay={clock.togglePlay}
-            onStepFrames={clock.stepFrames}
+            onReplay={handleReplay}
+            onToggleMute={clock.toggleMute}
             onSetPlaybackRate={clock.setPlaybackRate}
             onSeek={clock.seek}
           />
@@ -494,7 +525,7 @@ export function ObservatoryApp() {
               minWidth={PANEL_MIN.script.w}
               minHeight={PANEL_MIN.script.h}
               hidden={hudHidden || detailsHidden || !visibility.script}
-              resizable={!scriptExpanded}
+              resizable
               onCommit={commitScript}
               icon={<ScriptIcon className="h-3.5 w-3.5" />}
               title="Auteur Script"
@@ -574,6 +605,7 @@ export function ObservatoryApp() {
               minWidth={PANEL_MIN.timeline.w}
               minHeight={TIMELINE_PANEL_H}
               hidden={hudHidden || detailsHidden || !visibility.timeline}
+              resizable
               onCommit={(next) => commitPanel('timeline', next)}
               icon={<TimelineIcon className="h-3.5 w-3.5" />}
               title="Timeline"
@@ -615,10 +647,7 @@ export function ObservatoryApp() {
               onCompare={() =>
                 loop.setCameraMode(loop.cameraMode === 'stage-pov' ? 'scripted' : 'stage-pov')
               }
-              onReplay={() => {
-                clock.seek(0);
-                if (!clock.isPlaying) clock.togglePlay();
-              }}
+              onReplay={handleReplay}
               controls={windowControls('film')}
             />
           </div>

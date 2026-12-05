@@ -71,6 +71,11 @@ function hasEntityCueChanged(next: StageFrame, prev: StageFrame): boolean {
  * Tier 2 publishes a throttled ~10Hz snapshot, firing immediately on shot cuts,
  * entity cue boundaries, pause and manual seeks.
  */
+export interface StageFrameLoopOptions {
+  /** The camera mode the loop opens in. The observatory opens on the reset view (Free Orbit). */
+  initialCameraMode?: CameraViewMode;
+}
+
 export function useStageFrameLoop(
   score: StageScore,
   driverRef: React.RefObject<MediaClockDriver | null>,
@@ -78,8 +83,11 @@ export function useStageFrameLoop(
   lastManualSeekIdRef: React.RefObject<number>,
   loopWindow: LoopWindow | null = null,
   endSec = Number.POSITIVE_INFINITY,
+  options: StageFrameLoopOptions = {},
 ): UseStageFrameLoopResult {
-  const [cameraMode, setCameraModeState] = useState<CameraViewMode>('scripted');
+  const [cameraMode, setCameraModeState] = useState<CameraViewMode>(
+    options.initialCameraMode ?? 'scripted',
+  );
 
   const initFrameRef = useRef<StageFrame | null>(null);
   if (initFrameRef.current === null) {

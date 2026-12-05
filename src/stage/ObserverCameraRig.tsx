@@ -444,8 +444,10 @@ export const ObserverCameraRig: React.FC<ObserverCameraRigProps> = ({
     applyTransformImperatively,
   ]);
 
-  // Apply initial camera pose on mount
+  // Apply initial camera pose on mount — unless a reset request already placed the camera
+  // before paint (the app opens on the reset view), which this must not overwrite.
   useEffect(() => {
+    if (lastResetSeqRef.current > 0) return;
     const initialFrame = uiFrame ?? frameRef.current;
     if (!initialFrame) return;
     const targetTransform =

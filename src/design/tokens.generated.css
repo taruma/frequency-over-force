@@ -167,7 +167,7 @@
   --container-popover: 300px;
   --container-copy: 260px;
   --container-shot-pill: clamp(260px,30vw,440px);
-  --container-transport-strip: min(560px,calc(100%-2rem));
+  --container-transport-strip: min(560px, calc(100% - 2rem));
 
   /* label tracking */
   --tracking-lane: 0.14em;

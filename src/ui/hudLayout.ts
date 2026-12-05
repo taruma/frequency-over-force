@@ -83,6 +83,77 @@ export function filmHeightFor(width: number): number {
   return Math.round((width * 9) / 16) + FILM_TITLE_H;
 }
 
+/** Which corner a resize handle sits on; the corner opposite it stays anchored. */
+export type HudResizeHandle = 'nw' | 'ne' | 'sw' | 'se';
+
+/** Every window resizes from all four corners. */
+export const HUD_RESIZE_HANDLES: readonly HudResizeHandle[] = ['nw', 'ne', 'sw', 'se'];
+
+function dragsWest(handle: HudResizeHandle): boolean {
+  return handle === 'nw' || handle === 'sw';
+}
+
+function dragsNorth(handle: HudResizeHandle): boolean {
+  return handle === 'nw' || handle === 'ne';
+}
+
+/**
+ * Free resize from one corner: the corner under the pointer follows it and the
+ * opposite corner stays put. Growth stops at the stage edge the anchored side is
+ * pinned to, so a window can never be dragged past the stage.
+ */
+export function resizeRect(
+  origin: HudRect,
+  handle: HudResizeHandle,
+  dx: number,
+  dy: number,
+  bounds: HudBounds,
+  min: { w: number; h: number },
+): HudRect {
+  const west = dragsWest(handle);
+  const north = dragsNorth(handle);
+  const right = origin.x + origin.w;
+  const bottom = origin.y + origin.h;
+  const maxW = Math.max(min.w, west ? right : bounds.w - origin.x);
+  const maxH = Math.max(min.h, north ? bottom : bounds.h - origin.y);
+  const w = clamp(west ? origin.w - dx : origin.w + dx, min.w, maxW);
+  const h = clamp(north ? origin.h - dy : origin.h + dy, min.h, maxH);
+  return {
+    x: west ? right - w : origin.x,
+    y: north ? bottom - h : origin.y,
+    w,
+    h,
+  };
+}
+
+/**
+ * Film resize from one corner: the picture stays 16:9 plus the fixed title bar, so
+ * the drag is read from its horizontal travel and the opposite corner stays anchored.
+ */
+export function resizeFilmRect(
+  origin: HudRect,
+  handle: HudResizeHandle,
+  dx: number,
+  bounds: HudBounds,
+): HudRect {
+  const west = dragsWest(handle);
+  const north = dragsNorth(handle);
+  const right = origin.x + origin.w;
+  const bottom = origin.y + origin.h;
+  const roomW = west ? right : bounds.w - origin.x;
+  const roomH = north ? bottom : bounds.h - origin.y;
+  const maxWByHeight = Math.round(((roomH - FILM_TITLE_H) * 16) / 9);
+  const maxW = Math.min(FILM_MAX_W, roomW, maxWByHeight);
+  const w = clamp(west ? origin.w - dx : origin.w + dx, FILM_MIN_W, Math.max(FILM_MIN_W, maxW));
+  const h = filmHeightFor(w);
+  return {
+    x: west ? right - w : origin.x,
+    y: north ? bottom - h : origin.y,
+    w,
+    h,
+  };
+}
+
 export function clampRect(rect: HudRect, bounds: HudBounds, min: { w: number; h: number }): HudRect {
   const w = clamp(rect.w, min.w, Math.max(min.w, bounds.w - EDGE));
   const h = clamp(rect.h, min.h, Math.max(min.h, bounds.h - EDGE));

@@ -147,3 +147,29 @@ describe('shared window chrome', () => {
     expect(html).not.toContain('Hide ');
   });
 });
+
+describe('window resize handles', () => {
+  it('gives a resizable window all four corner handles', () => {
+    const html = renderToStaticMarkup(
+      <HudPanel
+        panelId="script"
+        rect={RECT}
+        bounds={BOUNDS}
+        minWidth={280}
+        minHeight={160}
+        title="Resizable"
+        resizable
+        onCommit={() => {}}
+      >
+        <p>body</p>
+      </HudPanel>,
+    );
+    for (const handle of ['nw', 'ne', 'sw', 'se']) {
+      expect(html).toContain('data-resize-handle="' + handle + '"');
+    }
+  });
+
+  it('renders no handle on a window that does not resize', () => {
+    expect(renderPanel('script')).not.toContain('data-resize-handle');
+  });
+});

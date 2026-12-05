@@ -59,7 +59,8 @@ export const CONTAINER_KEYS = {
   /** Narrow copy blocks: the hover tooltip and the player-error message. */
   copy: '260px',
   'shot-pill': 'clamp(260px,30vw,440px)',
-  'transport-strip': 'min(560px,calc(100%-2rem))',
+  /** `calc()` needs spaces around its operators, or the browser drops the declaration. */
+  'transport-strip': 'min(560px, calc(100% - 2rem))',
 } as const;
 
 export type ContainerKey = keyof typeof CONTAINER_KEYS;

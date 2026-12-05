@@ -46,8 +46,19 @@ bottom-right corner, underneath those windows.
 
 The default arrangement puts the **reference film top-left**, the script beside it, the inspector
 top-right and the **timeline centred along the bottom edge**. Every window stays draggable and
-resizable; `Reset HUD` in the settings menu restores positions, panel choice, master opacity and
-every window's own opacity together.
+resizable **from all four corners**; `Reset HUD` in the settings menu restores positions, panel
+choice, master opacity and every window's own opacity together.
+
+In **Film & Diorama** the Timeline window is hidden, so that view carries its own small transport
+docked bottom-centre over the diorama: **Play / Pause**, **Replay** (back to `0.0s`, then play),
+**speed** (a popover with `0.5× / 1× / 1.5×`), **Mute** and the timecode over one scrub track,
+plus a control that collapses the panel to that scrub track alone. Frame stepping stays in the
+Details view's Timeline header and on the `[` / `]` keys.
+
+The panel's width is the same at every speed — the speed trigger holds a fixed minimum width, so
+the label changing from `1×` to `0.5×` moves nothing. The scrub track carries a playhead dot that
+follows the clock, and collapsing the panel leaves one slim line: the track still takes a click
+anywhere along it to seek, with the dot and a small expand control beside it.
 
 ### Stage
 
@@ -76,7 +87,8 @@ and the Inspector still cross-link to every entity, pickable or not.
   **Reset view** merged into one stack. Reset view always switches to **Free Orbit** and cuts the
   camera to one fixed front view of the stage (centred on the stage's centre line, from the house
   side, the whole hall in frame), whatever the playhead is doing and whatever view was active — so
-  the view you asked for survives playback and scrubbing.
+  the view you asked for survives playback and scrubbing. **The app opens in exactly that state**,
+  so a refresh shows what Reset view shows.
   The stack belongs to the diorama, not the HUD: no panel setting hides it, and HUD windows float
   above it.
 
@@ -93,6 +105,12 @@ per-window and multiplies with the master HUD opacity from the header, so one wi
 without touching the rest; the choice is remembered across reloads. Closing hides the window
 without unmounting it — it comes back from the header settings, from `Show all`, or with `V` for
 the film.
+
+Every window resizes from **all four corners**: the corner you drag follows the pointer and the
+opposite corner stays anchored, and growth stops at the stage edge that anchored side is pinned
+to. The film window holds its picture at 16:9, so a corner drag is read from its horizontal
+travel; the Timeline stretches its lanes to the height it is given; and the script window resizes
+in `Full script` too, keeping the size you gave it until the window is reset.
 
 ### Header
 
@@ -136,8 +154,8 @@ The reference film window's header carries a **view toggle** (`Stage POV` / `Scr
 between the stage camera and the scripted camera), **Replay** (back to the start, then play) and
 the hide button. Their labels collapse to icons when the window is narrower than 360px, and every
 panel shares the same 32px header.
-- **Reference film** — always floating; drag by its title bar, resize from the bottom-right corner
-  (16:9 locked). The YouTube iframe is never unmounted.
+- **Reference film** — always floating; drag by its title bar, resize from any of its four corners
+  (16:9 locked, the opposite corner stays put). The YouTube iframe is never unmounted.
 
 While playing, the three text panels fade out after ~2.6s without pointer or key activity and
 return on any input or on pause; the film window stays visible so you can keep comparing. Panel

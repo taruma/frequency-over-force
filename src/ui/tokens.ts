@@ -58,6 +58,8 @@ export const UI_TOKENS = {
     popover: `absolute right-0 top-full z-50 mt-2 w-popover rounded-xl border border-border-main bg-surface p-2 shadow-overlay ${MOTION.enterPopover}`,
     /** A window's own menu opens inside the window, which clips its overflow. */
     windowPopover: `absolute right-0 top-full z-40 mt-1.5 w-window-popover cursor-default rounded-lg border border-border-main bg-surface p-2 shadow-overlay ${MOTION.enterPopover}`,
+    /** The Film & Diorama transport's menu opens upward: the strip sits on the bottom edge. */
+    transportPopover: `absolute bottom-full left-0 z-50 mb-2 w-window-popover cursor-default rounded-lg border border-border-main bg-surface p-2 shadow-overlay ${MOTION.enterPopover}`,
     /**
      * The node the diorama's hover channel positions imperatively. The tooltip body is
      * its child because an animation outranks an inline `transform`: the enter keyframe
@@ -95,6 +97,9 @@ export const UI_TOKENS = {
     switchTrack: `relative h-4 w-7 shrink-0 rounded-full ${MOTION.colors}`,
     switchThumb: `absolute left-0 top-0.5 h-3 w-3 rounded-full bg-surface shadow-raised ${MOTION.thumb}`,
     iconPillActive: `inline-flex items-center justify-center ${SIZE.controlPill} bg-surface-muted text-text-main rounded-xl ${MOTION.press} active:scale-95 border border-border-control inset-shadow-pressed cursor-pointer shrink-0`,
+    /** An icon pill that carries a label, such as the transport's speed trigger. */
+    labeledPill: `inline-flex h-ctl-pill shrink-0 items-center justify-center gap-1 rounded-xl border border-border-control bg-surface px-2.5 font-mono text-xs font-medium text-text-muted hover:bg-surface-subtle hover:text-text-main ${MOTION.press} active:scale-95 shadow-raised cursor-pointer whitespace-nowrap`,
+    labeledPillActive: `inline-flex h-ctl-pill shrink-0 items-center justify-center gap-1 rounded-xl border border-border-control bg-surface-muted px-2.5 font-mono text-xs font-medium text-text-main ${MOTION.press} active:scale-95 inset-shadow-pressed cursor-pointer whitespace-nowrap`,
     segmentedGroup:
       'flex items-center bg-surface-muted p-0.5 rounded-xl border border-border-control shadow-raised shrink-0',
     segmentedItem: `flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-transparent text-xs font-medium text-text-muted hover:text-text-main hover:bg-surface/60 ${MOTION.colors} active:scale-95 cursor-pointer whitespace-nowrap shrink-0`,

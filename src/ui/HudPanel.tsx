@@ -1,5 +1,13 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { PANEL_HEADER_H, clamp, clampRect, type HudBounds, type HudRect } from './hudLayout';
+import {
+  HUD_RESIZE_HANDLES,
+  PANEL_HEADER_H,
+  clampRect,
+  resizeRect,
+  type HudBounds,
+  type HudRect,
+  type HudResizeHandle,
+} from './hudLayout';
 import { HudWindowMenu, type HudWindowControls } from './HudWindowMenu';
 import { UI_TOKENS } from './tokens';
 
@@ -23,7 +31,14 @@ export interface HudPanelProps {
   hidden?: boolean;
   resizable?: boolean;
   /** Custom resize maths (the film window locks 16:9). Defaults to free resize. */
-  resize?: (origin: HudRect, dx: number, dy: number, bounds: HudBounds, min: { w: number; h: number }) => HudRect;
+  resize?: (
+    origin: HudRect,
+    handle: HudResizeHandle,
+    dx: number,
+    dy: number,
+    bounds: HudBounds,
+    min: { w: number; h: number },
+  ) => HudRect;
   className?: string;
   bodyClassName?: string;
   children: ReactNode;
@@ -32,11 +47,28 @@ export interface HudPanelProps {
 interface DragState {
   pointerId: number;
   mode: 'move' | 'resize';
+  /** The corner being dragged; null while the title bar moves the window. */
+  handle: HudResizeHandle | null;
   startX: number;
   startY: number;
   origin: HudRect;
   next: HudRect;
 }
+
+/** Where each corner handle sits and which way it points. */
+const RESIZE_HANDLE_CLASS: Record<HudResizeHandle, string> = {
+  nw: 'left-0 top-0 cursor-nwse-resize',
+  ne: 'right-0 top-0 cursor-nesw-resize',
+  sw: 'bottom-0 left-0 cursor-nesw-resize',
+  se: 'bottom-0 right-0 cursor-nwse-resize',
+};
+
+const RESIZE_HANDLE_GLYPH: Record<HudResizeHandle, string> = {
+  nw: 'left-0.5 top-0.5 border-l-2 border-t-2',
+  ne: 'right-0.5 top-0.5 border-r-2 border-t-2',
+  sw: 'bottom-0.5 left-0.5 border-b-2 border-l-2',
+  se: 'bottom-0.5 right-0.5 border-b-2 border-r-2',
+};
 
 /**
  * Draggable HUD window layered over the stage.
@@ -74,20 +106,23 @@ export function HudPanel({
   const minRef = useRef({ w: minWidth, h: minHeight });
   minRef.current = { w: minWidth, h: minHeight };
 
-  const begin = (mode: DragState['mode']) => (event: ReactPointerEvent<HTMLElement>) => {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = {
-      pointerId: event.pointerId,
-      mode,
-      startX: event.clientX,
-      startY: event.clientY,
-      origin: rect,
-      next: rect,
+  const begin =
+    (mode: DragState['mode'], handle: HudResizeHandle | null = null) =>
+    (event: ReactPointerEvent<HTMLElement>) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      dragRef.current = {
+        pointerId: event.pointerId,
+        mode,
+        handle,
+        startX: event.clientX,
+        startY: event.clientY,
+        origin: rect,
+        next: rect,
+      };
     };
-  };
 
   const handleMove = (event: ReactPointerEvent<HTMLElement>) => {
     const drag = dragRef.current;
@@ -97,7 +132,7 @@ export function HudPanel({
     const dx = event.clientX - drag.startX;
     const dy = event.clientY - drag.startY;
     const next =
-      drag.mode === 'move'
+      drag.mode === 'move' || !drag.handle
         ? clampRect(
             { ...drag.origin, x: drag.origin.x + dx, y: drag.origin.y + dy },
             boundsRef.current,
@@ -105,12 +140,8 @@ export function HudPanel({
           )
         : clampRect(
             resize
-              ? resize(drag.origin, dx, dy, boundsRef.current, minRef.current)
-              : {
-                  ...drag.origin,
-                  w: clamp(drag.origin.w + dx, minRef.current.w, Math.max(minRef.current.w, boundsRef.current.w - 32)),
-                  h: clamp(drag.origin.h + dy, minRef.current.h, Math.max(minRef.current.h, boundsRef.current.h - 32)),
-                },
+              ? resize(drag.origin, drag.handle, dx, dy, boundsRef.current, minRef.current)
+              : resizeRect(drag.origin, drag.handle, dx, dy, boundsRef.current, minRef.current),
             boundsRef.current,
             minRef.current,
           );
@@ -165,10 +196,11 @@ export function HudPanel({
           <span className={UI_TOKENS.layout.sectionTitleMini}>{title}</span>
         </div>
         {(actions || controls) && (
-          // Presses on the controls, and inside the window menu they open, must not start a drag.
+          // Presses on the controls, and inside the window menu they open, must not start a
+          // drag. They also sit above the top corner handles, which overlap this corner.
           <div
             onPointerDown={(event) => event.stopPropagation()}
-            className="flex shrink-0 items-center gap-1"
+            className="relative z-10 flex shrink-0 items-center gap-1"
           >
             {actions}
             {controls && <HudWindowMenu {...controls} />}
@@ -178,18 +210,21 @@ export function HudPanel({
 
       <div className={'min-h-0 flex-1 ' + bodyClassName}>{children}</div>
 
-      {resizable && (
-        <div
-          aria-hidden="true"
-          onPointerDown={begin('resize')}
-          onPointerMove={handleMove}
-          onPointerUp={finish}
-          onPointerCancel={finish}
-          className="absolute bottom-0 right-0 h-4 w-4 cursor-nwse-resize touch-none"
-        >
-          <span className="absolute bottom-0.5 right-0.5 h-2 w-2 border-b-2 border-r-2 border-text-faint" />
-        </div>
-      )}
+      {resizable &&
+        HUD_RESIZE_HANDLES.map((handle) => (
+          <div
+            key={handle}
+            aria-hidden="true"
+            data-resize-handle={handle}
+            onPointerDown={begin('resize', handle)}
+            onPointerMove={handleMove}
+            onPointerUp={finish}
+            onPointerCancel={finish}
+            className={'absolute h-4 w-4 touch-none ' + RESIZE_HANDLE_CLASS[handle]}
+          >
+            <span className={'absolute h-2 w-2 border-text-faint ' + RESIZE_HANDLE_GLYPH[handle]} />
+          </div>
+        ))}
     </section>
   );
 }

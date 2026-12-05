@@ -3,11 +3,9 @@ import { HudPanel } from './HudPanel';
 import type { HudWindowControls } from './HudWindowMenu';
 import { CameraIcon, FilmIcon, ReplayIcon, RouteIcon } from './icons';
 import {
-  FILM_MAX_W,
   FILM_MIN_W,
-  FILM_TITLE_H,
-  clamp,
   filmHeightFor,
+  resizeFilmRect,
   type HudBounds,
   type HudRect,
 } from './hudLayout';
@@ -33,23 +31,10 @@ export interface FilmPanelProps {
   onDismissError?: () => void;
 }
 
-/** Corner resize keeps the picture at 16:9 plus the fixed title bar. */
-function resizeFilm(origin: HudRect, dx: number, _dy: number, bounds: HudBounds): HudRect {
-  const maxW = Math.min(FILM_MAX_W, bounds.w - 32);
-  let w = clamp(origin.w + dx, FILM_MIN_W, Math.max(FILM_MIN_W, maxW));
-  let h = filmHeightFor(w);
-  const maxH = Math.max(filmHeightFor(FILM_MIN_W), bounds.h - 32);
-  if (h > maxH) {
-    h = maxH;
-    w = clamp(Math.round(((h - FILM_TITLE_H) * 16) / 9), FILM_MIN_W, Math.max(FILM_MIN_W, maxW));
-  }
-  return { ...origin, w, h };
-}
-
 /**
- * Always-floating reference film window: draggable by its title bar, resizable
- * from the bottom-right corner. It is a pure DOM window over the stage, so the
- * YouTube iframe is never unmounted and the canvas never resizes.
+ * Always-floating reference film window: draggable by its title bar and resizable from
+ * all four corners, with the picture held at 16:9. It is a pure DOM window over the
+ * stage, so the YouTube iframe is never unmounted and the canvas never resizes.
  */
 export function FilmPanel({
   onContainer,
@@ -73,7 +58,7 @@ export function FilmPanel({
       minHeight={filmHeightFor(FILM_MIN_W)}
       hidden={hidden}
       resizable
-      resize={resizeFilm}
+      resize={(origin, handle, dx, _dy, bounds) => resizeFilmRect(origin, handle, dx, bounds)}
       onCommit={onCommit}
       className="z-30"
       bodyClassName="bg-black"

@@ -51,6 +51,14 @@ describe('generated design tokens', () => {
     expect(missing).toEqual([]);
   });
 
+  it('spaces every calc() operator, so the browser accepts the value', () => {
+    // `calc(100%-2rem)` is invalid CSS: the whole declaration is dropped and the element
+    // falls back to content width. Every operator inside a calc() needs its spaces.
+    const values = [...Object.values(CONTAINER_KEYS), ...Object.values(SPACING_KEYS)];
+    const unspaced = values.filter((value) => /calc\([^)]*[^ ,(]-[^ ,)]/.test(value));
+    expect(unspaced).toEqual([]);
+  });
+
   it('emits one duration utility per motion step', () => {
     for (const step of Object.keys(MOTION_DURATIONS)) {
       const value = MOTION_DURATIONS[step as keyof typeof MOTION_DURATIONS];

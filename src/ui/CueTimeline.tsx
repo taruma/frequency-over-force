@@ -14,8 +14,11 @@ const TRACKS: ReadonlyArray<{ type: CueType; label: string }> = [
 
 const TICK_SECONDS = 10;
 
-/** One 1.5rem lane; six lanes + 2.5rem header + 1rem ruler fill --obs-timeline-h. */
-const ROW_CLASS = 'relative h-6 border-b border-border-subtle';
+/**
+ * One 1.5rem lane at the panel's minimum height; a taller window stretches the lanes
+ * evenly, so resizing the timeline uses the height it is given.
+ */
+const ROW_CLASS = 'relative min-h-6 flex-1 border-b border-border-subtle';
 
 export interface CueTimelineProps {
   dataset: FofDataset;
@@ -104,14 +107,14 @@ export function CueTimeline({
       </div>
 
       <div className="flex min-h-0 flex-1">
-        <div className="w-24 shrink-0 border-r border-border-subtle">
-          <div className="flex h-6 items-center border-b border-border-subtle px-2.5 text-mini font-semibold uppercase tracking-lane text-text-faint">
+        <div className="flex w-24 shrink-0 flex-col border-r border-border-subtle">
+          <div className="flex h-6 shrink-0 items-center border-b border-border-subtle px-2.5 text-mini font-semibold uppercase tracking-lane text-text-faint">
             Shots
           </div>
           {TRACKS.map((track) => (
             <div
               key={track.type}
-              className="flex h-6 items-center gap-1.5 border-b border-border-subtle px-2.5 text-normal text-text-muted"
+              className="flex min-h-6 flex-1 items-center gap-1.5 border-b border-border-subtle px-2.5 text-normal text-text-muted"
             >
               <span
                 aria-hidden="true"
@@ -120,14 +123,14 @@ export function CueTimeline({
               {track.label}
             </div>
           ))}
-          <div className="h-4" />
+          <div className="h-4 shrink-0" />
         </div>
 
         <div
           ref={trackRef}
           onClick={handleTrackClick}
           data-timeline-track="true"
-          className="relative min-w-0 flex-1 cursor-pointer select-none"
+          className="relative flex min-w-0 flex-1 cursor-pointer select-none flex-col"
         >
           <div className={ROW_CLASS}>
             {dataset.shots.map((shot) => (
@@ -177,7 +180,7 @@ export function CueTimeline({
             </div>
           ))}
 
-          <div className="pointer-events-none relative h-4">
+          <div className="pointer-events-none relative h-4 shrink-0">
             {ticks.map((t) => (
               <div
                 key={t}

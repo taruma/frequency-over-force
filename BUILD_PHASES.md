@@ -287,3 +287,69 @@ Execute this project phase-by-phase. **Do not start Phase $N+1$ until every auto
 - `--text-faint` is declared against the four resting surfaces only (it is never painted on a hover fill), and the 3D marker pairs are declared against the backdrop and the floor pool only, since grid lines are hairlines and the stage platform / textured deck are darker than any palette tone.
 - `.auteur-source-match` is declared in `src/index.css` but no element carries it: this app paints an inactive match as a dotted underline in `--source-match-border`. The measured runtime colour `rgb(200,109,6)` comes from that underline and from the active shot band's 1px inset ring.
 - Compare parsed RGBA tuples, not strings, when checking the bundle: the minifier rewrites `rgba(245,158,11,0.22)` to `#f59e0b38`.
+
+---
+
+## Phase 8: HUD Polish — Reset-View Default, Simplified Film & Diorama Transport, Corner Resize
+
+**Goal:** Make the app open in the state its own Reset view produces, simplify the Film & Diorama play panel, and give every window corner resizing. UI-only: the master clock, the stage maths and the entity interaction contract are untouched.
+
+### Deliverables
+
+- **Default view = Reset view.** `useStageFrameLoop` takes an `initialCameraMode`; the app opens in `free` with the first reset request already pending (`seq: 1`), and `ObserverCameraRig` no longer overwrites that pose with the scripted one on mount. A refresh and `Reset view` now show the same camera. Saved layout, panel choice, opacity, view and 3D looks still persist.
+- **Simplified Film & Diorama transport** (`src/ui/TransportStrip.tsx`): play/pause, replay from the start, speed as a popover (`0.5× / 1× / 1.5×`), mute, timecode, one scrub track, and a control that collapses the panel to the scrubber alone. Frame stepping is gone from this panel and stays in the Details view's Timeline header and on `[` / `]`. New `labeledPill` / `labeledPillActive` button tokens and an upward `transportPopover` layout token; new `VolumeIcon`, `VolumeMutedIcon` and `ChevronUpIcon`.
+- **Corner resize for every window.** Pure `resizeRect` and `resizeFilmRect` in `src/ui/hudLayout.ts` anchor the opposite corner and stop at the stage edge; `HudPanel` renders a handle per corner (`nw` / `ne` / `sw` / `se`) and keeps its header controls above the top handles; the Timeline window is now resizable and stretches its lanes; the script window resizes in `Full script` too.
+
+### Phase 8 Gate Checks (Must Pass)
+
+- [x] **Build & Static Checks:** `tsc --noEmit` 0 errors, `oxlint src scripts tests` 0 errors and 0 warnings, `vitest run` 40 files / 306 tests, `npm run build` clean (742 modules, 40.82 kB CSS, 1,540.43 kB JS).
+- [x] **Default-View Test (Vitest, new):** `tests/default-reset-view.test.ts` pins the loop's initial mode, the pending first reset request and the rig's mount guard.
+- [x] **Corner Resize Tests (Vitest, new):** `tests/hud-resize.test.ts` (9 tests) — all four corners offered, opposite corner anchored, minimum size, stage-edge cap, film 16:9 from every corner, film min/max width, containment, and that all four windows are resizable.
+- [x] **Transport Strip Contract (Vitest):** `tests/transport-strip.test.tsx` (8 tests) — the five controls, no frame-step buttons, closed speed menu, mute pressed state, and the compacted panel rendering only the scrubber and its expand control.
+- [x] **Window Chrome (Vitest):** `tests/hud-window-controls.test.tsx` — a resizable window renders four handles, a window that does not resize renders none.
+- [x] **Existing Contracts Re-Run:** `tests/zero-churn.test.ts`, `tests/single-clock.test.ts`, `tests/motion-policy.test.ts`, `tests/scale-adoption.test.ts`, `tests/film-host-wiring.test.ts` and `tests/hud-layout.test.ts` all green.
+- [x] **Runtime Behaviour (in-app browser, `?clock=procedural`, 1280×720):**
+  1. **Default view:** the camera view switch reads `Free Orbit` on first load and again after a reload, so `Reset view` and a refresh agree.
+  2. **Transport:** the panel carries `Play`, `Replay from the start`, `Playback speed`, `Mute`, `Compact to the scrubber` and one scrub track; the speed popover lists `0.5× / 1× / 1.5×`, closes on selection and the trigger then reads `1.5×`; mute flips to `Unmute`; compacting leaves only the scrubber and its expand control, and expanding restores the five controls.
+  3. **Corner resize:** film `se` (+40,+30) → `320×212` to `360×235` with the top-left corner anchored and 16:9 kept; `ne` (+40,+30) → `400×257` with the bottom edge anchored; `sw` (+40,+30) → `360×235` with the right edge anchored. Timeline `ne` (0,−40) → `230` to `270px` tall with the bottom edge anchored and lanes stretched `24` to `30px`. Inspector `ne` (−40,+30) → `280×290` with the left and bottom edges anchored. Expanded script `ne` (0,−40) → `600` to `640px` tall with the bottom edge anchored.
+  4. **Persistence:** the dragged rectangles, the view and the panel choice survive a reload; `Reset HUD` restores the default arrangement (`film 320×212`, `timeline 760×230`).
+- [x] **Read-Only Sibling Check:** `git status --porcelain` reports zero modifications in `stageplay`, `Screenplay-Sync` and `ScriptFlow`.
+  - *Not verified:* YouTube playback (unchanged from Phases 2, 5, 6 and 7).
+
+**Phase 8 Implementation Notes**
+
+- The film window keeps its 16:9 lock: a corner drag is read from its horizontal travel, so a west corner also shortens the window when it narrows it. Growth is capped by the stage edge the anchored side is pinned to, which is why a film window parked at the left edge cannot grow leftwards.
+- The compacted transport keeps one small expand control beside the scrubber; without it the panel could not be reopened.
+- The expanded script size is session state: the layout store persists the compact rectangle and the dragged position, and the expanded size resets on reload.
+- `TransportStrip` accepts optional controlled `compact` / `onCompactChange` props so the compacted markup is testable without a DOM.
+
+---
+
+## Phase 9: Transport Panel Polish — Stable Width, Single-Line Compact, Scrubber Dot
+
+**Goal:** Stop the Film & Diorama play panel from changing width with the playback speed, make the collapsed panel a usable single-line scrubber, and give the playback scrubber a playhead dot. UI-only: the master clock, the stage maths and the entity interaction contract are untouched.
+
+### Deliverables
+
+- **Panel width is speed-independent.** `--container-transport-strip` was `min(560px,calc(100% - 2rem))`; the unspaced `-` inside `calc()` is invalid CSS, so the browser dropped the whole `width` declaration and the panel was sized by its content — `439px` at `0.5×` / `1.5×` and `424px` at `1×`, and `56px` with a `0px` track when collapsed. The token is now `min(560px, calc(100% - 2rem))`, and the speed trigger holds `min-w-20` so the rate label changing length shifts nothing.
+- **Collapsed panel is one clickable line.** The compact panel uses `px-3 py-1` (32px tall) and keeps a full-width scrub track plus one small expand control, so any point on the track still seeks.
+- **Scrubber dot.** A `data-transport-thumb="true"` wrapper (`pointer-events-none`, full track width, percentage translate — the same pattern as the timeline needle) carries the dot; `placeFill` writes its transform alongside the fill, so it never takes a click meant for the track.
+
+### Phase 9 Gate Checks (Must Pass)
+
+- [x] **Build & Static Checks:** `tsc --noEmit` 0 errors, `oxlint src scripts tests` 0 errors, `vitest run` 40 files / 308 tests, `npm run build` clean (742 modules, 41.12 kB CSS, 1,540.85 kB JS).
+- [x] **Design-Token Guard (Vitest, new):** `tests/design-tokens.test.ts` rejects an unspaced operator inside any `calc()` in the container and spacing scales, so a dropped declaration cannot come back.
+- [x] **Transport Strip Contract (Vitest):** `tests/transport-strip.test.tsx` — exactly one playhead thumb, a thumb that never takes a click, and a compact panel that keeps the thumb on a slim line.
+- [x] **Runtime Behaviour (in-app browser, `?clock=procedural`, 1280×720):**
+  1. **Width:** the panel measures `560px` at `0.5×`, `1×` and `1.5×`, and the speed pill `80px` at all three rates; height stays `70px`.
+  2. **Dot:** the thumb reads `translateX(0%)` at `0s` and `translateX(50%)` with timecode `00:34.25` after a mid-track click.
+  3. **Compact:** the collapsed panel is `560×32` with a `504px` clickable track; a click at 25% moved the dot to `translateX(25%)`; expanding restores `560×70` and the timecode.
+- [x] **Read-Only Sibling Check:** `git status --porcelain` reports zero modifications in `stageplay`, `Screenplay-Sync` and `ScriptFlow`.
+  - *Not verified:* YouTube playback (unchanged from Phases 2, 5, 6, 7 and 8).
+
+**Phase 9 Implementation Notes**
+
+- The dot is a dark fill with a surface ring, positioned by a full-width wrapper translated by percentage, so it needs no width measurement and stays exact while the panel resizes.
+- The compact panel keeps one small expand control: without it the panel could not be reopened.
+- `npm run compile` regenerates `src/design/tokens.generated.css`; `tests/design-tokens.test.ts` requires the committed CSS to stay byte-identical to a fresh emit.
+
