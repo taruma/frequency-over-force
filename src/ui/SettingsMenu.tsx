@@ -8,7 +8,6 @@ import {
   type StageLook,
 } from '../stage/textured/stageLook';
 import {
-  HUD_OPACITY_LEVELS,
   HUD_PANEL_IDS,
   HUD_PANEL_LABELS,
   HUD_PANEL_SHORT_LABELS,
@@ -26,9 +25,6 @@ export interface SettingsMenuProps {
   visibility: HudVisibility;
   onTogglePanel: (id: HudPanelId) => void;
   onShowAll: () => void;
-  /** Master opacity applied to every HUD window; each window also carries its own. */
-  opacity: number;
-  onSetOpacity: (value: number) => void;
   stageLook: StageLook;
   onSetStageLook: (look: StageLook) => void;
   figureLook: FigureLook;
@@ -109,9 +105,9 @@ function ChoiceRow<T extends string>({ label, value, options, labels, onChange }
 
 /**
  * The header's single settings button. Everything that used to sit in the bar as
- * its own control — panel choice, HUD opacity, the stage and figure looks, the
- * motion preference, the layout reset — lives in one popover, grouped by what it
- * changes.
+ * its own control — panel choice, the stage and figure looks, the motion
+ * preference, the layout reset — lives in one popover, grouped by what it changes.
+ * Window opacity is not here: every window header carries that slider.
  *
  * Hiding a panel only stops it painting and taking input: the panel and its
  * children stay mounted, so the YouTube host is never torn down.
@@ -122,8 +118,6 @@ export function SettingsMenu({
   visibility,
   onTogglePanel,
   onShowAll,
-  opacity,
-  onSetOpacity,
   stageLook,
   onSetStageLook,
   figureLook,
@@ -199,26 +193,6 @@ export function SettingsMenu({
               ))}
             </div>
 
-            <div className="mt-1.5 flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-xs text-text-body">Opacity</span>
-              <div role="group" aria-label="HUD opacity" className={UI_TOKENS.button.segmentedGroup}>
-                {HUD_OPACITY_LEVELS.map((level) => (
-                  <button
-                    key={level}
-                    type="button"
-                    aria-pressed={opacity === level}
-                    onClick={() => onSetOpacity(level)}
-                    className={
-                      (opacity === level
-                        ? UI_TOKENS.button.segmentedItemActive
-                        : UI_TOKENS.button.segmentedItem) + ' font-mono'
-                    }
-                  >
-                    {Math.round(level * 100)}%
-                  </button>
-                ))}
-              </div>
-            </div>
           </section>
 
           <section className={UI_TOKENS.layout.popoverSection + ' border-t border-border-subtle'}>

@@ -11,9 +11,9 @@ const CAMERA_MODES: ReadonlyArray<{
   shortcut: string;
   Icon: typeof RouteIcon;
 }> = [
-  { mode: 'scripted', label: 'Scripted', title: 'Scripted camera', shortcut: '2', Icon: RouteIcon },
-  { mode: 'free', label: 'Orbit', title: 'Free Orbit', shortcut: '3', Icon: OrbitIcon },
-  { mode: 'stage-pov', label: 'Stage', title: 'Stage POV', shortcut: '4', Icon: CameraIcon },
+  { mode: 'scripted', label: 'Scripted', title: 'Scripted camera', shortcut: '1', Icon: RouteIcon },
+  { mode: 'free', label: 'Orbit', title: 'Free Orbit', shortcut: '2', Icon: OrbitIcon },
+  { mode: 'stage-pov', label: 'Stage', title: 'Stage POV', shortcut: '3', Icon: CameraIcon },
 ];
 
 export interface DioramaViewControlsProps {
@@ -45,12 +45,12 @@ export function DioramaViewControls({
       <button
         type="button"
         onClick={onResetView}
-        title="Reset view — the front view in Free Orbit (1)"
+        title="Reset view — the front view in Free Orbit (R)"
         className={UI_TOKENS.button.segmentedItemMini}
       >
         <ReplayIcon className="h-3 w-3 shrink-0 text-text-faint" />
         <span>Reset</span>
-        <kbd className={UI_TOKENS.kbd}>1</kbd>
+        <kbd className={UI_TOKENS.kbd}>R</kbd>
       </button>
 
       <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border-main" />

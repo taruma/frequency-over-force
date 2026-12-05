@@ -61,13 +61,13 @@ describe('diorama view controls', () => {
     expect(pressedLabel(renderControls('stage-pov'))).toBe('Stage');
   });
 
-  it('shows the shortcut inside every button, reading 1 to 4 along the row', () => {
+  it('shows the shortcut inside every button: R, then 1 to 3 along the row', () => {
     const html = renderControls();
     const views = [
-      ['Reset', '1'],
-      ['Scripted', '2'],
-      ['Orbit', '3'],
-      ['Stage', '4'],
+      ['Reset', 'R'],
+      ['Scripted', '1'],
+      ['Orbit', '2'],
+      ['Stage', '3'],
     ] as const;
     for (const [label, key] of views) {
       const button = buttonWithLabel(html, label);

@@ -1,17 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
-  HUD_OPACITY_LEVELS,
+  FILM_DIORAMA_WIDTH_RATIO,
+  FILM_MAX_W,
+  FILM_MIN_W,
+  HUD_OPACITY_MAX,
+  HUD_OPACITY_MIN,
+  HUD_OPACITY_STEP,
   HUD_PANEL_IDS,
   FILM_TITLE_H,
   PANEL_HEADER_H,
   PANEL_MIN,
   SHOT_PILL_BAND_H,
   TIMELINE_PANEL_H,
+  clamp,
+  clearFilmDioramaRect,
+  createDefaultFilmDioramaRect,
   createDefaultLayout,
   createDefaultOpacity,
   createDefaultVisibility,
   filmHeightFor,
+  loadFilmDioramaRect,
   loadHudOpacity,
+  saveFilmDioramaRect,
+  saveHudOpacity,
   type HudBounds,
   type HudPanelId,
   type HudRect,
@@ -107,13 +118,92 @@ describe('HUD panel visibility', () => {
   });
 });
 
+describe('Film & Diorama film rectangle', () => {
+  it('defaults to bottom-left at a quarter of the stage, 16:9 plus its title bar', () => {
+    for (const bounds of SIZES) {
+      const rect = createDefaultFilmDioramaRect(bounds);
+      const width = clamp(
+        Math.round(bounds.w * FILM_DIORAMA_WIDTH_RATIO),
+        FILM_MIN_W,
+        FILM_MAX_W,
+      );
+      expect(rect.w).toBe(width);
+      expect(rect.h).toBe(filmHeightFor(width));
+      expect(rect.x).toBe(EDGE);
+      expect(rect.y + rect.h).toBe(bounds.h - EDGE);
+      expect(rect.x + rect.w).toBeLessThanOrEqual(bounds.w);
+    }
+  });
+
+  it('keeps its own rectangle, apart from the Details arrangement', () => {
+    const store = new Map<string, string>();
+    (globalThis as unknown as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, value);
+        },
+        removeItem: (key: string) => {
+          store.delete(key);
+        },
+      },
+    };
+    expect(loadFilmDioramaRect()).toBeNull();
+    const dragged: HudRect = { x: 40, y: 60, w: 300, h: filmHeightFor(300) };
+    saveFilmDioramaRect(dragged);
+    expect(loadFilmDioramaRect()).toEqual(dragged);
+    clearFilmDioramaRect();
+    expect(loadFilmDioramaRect()).toBeNull();
+    delete (globalThis as unknown as { window?: unknown }).window;
+  });
+});
+
 describe('HUD opacity', () => {
-  it('offers the four whole-panel levels and starts fully opaque', () => {
-    expect(HUD_OPACITY_LEVELS).toEqual([1, 0.8, 0.6, 0.4]);
-    expect(createDefaultOpacity()).toBe(1);
+  const OPACITY_KEY = 'fof-hud-opacity-v1';
+
+  /** Stubs `window.localStorage` so persistence can be exercised without a browser. */
+  function stubStorage(): Map<string, string> {
+    const store = new Map<string, string>();
+    (globalThis as unknown as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, value);
+        },
+        removeItem: (key: string) => {
+          store.delete(key);
+        },
+      },
+    };
+    return store;
+  }
+
+  afterEach(() => {
+    delete (globalThis as unknown as { window?: unknown }).window;
+  });
+
+  it('offers one continuous range and starts fully opaque', () => {
+    expect([HUD_OPACITY_MIN, HUD_OPACITY_MAX, HUD_OPACITY_STEP]).toEqual([40, 100, 10]);
+    expect(createDefaultOpacity()).toBe(100);
   });
 
   it('falls back to full opacity when nothing is stored', () => {
-    expect(loadHudOpacity()).toBe(1);
+    expect(loadHudOpacity()).toBe(100);
+  });
+
+  it('remembers the slider value and clamps what it is given', () => {
+    stubStorage();
+    saveHudOpacity(70);
+    expect(loadHudOpacity()).toBe(70);
+    saveHudOpacity(5);
+    expect(loadHudOpacity()).toBe(40);
+    saveHudOpacity(400);
+    expect(loadHudOpacity()).toBe(100);
+  });
+
+  it('reads a fraction stored by an earlier build as percent', () => {
+    const store = stubStorage();
+    store.set(OPACITY_KEY, '0.6');
+    expect(loadHudOpacity()).toBe(60);
   });
 });

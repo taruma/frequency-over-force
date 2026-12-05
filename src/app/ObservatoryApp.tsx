@@ -24,30 +24,24 @@ import { CueTimeline } from '../ui/CueTimeline';
 import { DioramaViewControls } from '../ui/DioramaViewControls';
 import { FilmPanel } from '../ui/FilmPanel';
 import { HudPanel } from '../ui/HudPanel';
-import type { HudWindowControls } from '../ui/HudWindowMenu';
 import {
-  clearHudPanelSettings,
-  createDefaultPanelSettings,
-  loadHudPanelSettings,
-  saveHudPanelSettings,
-  setHudPanelOpacity,
-  type HudPanelSettingsMap,
-} from '../ui/hudPanelSettings';
-import {
-  HUD_PANEL_LABELS,
   PANEL_MIN,
   TIMELINE_PANEL_H,
+  clearFilmDioramaRect,
   clearHudLayout,
   clearHudOpacity,
   clearHudVisibility,
   clampLayout,
   clampRect,
+  createDefaultFilmDioramaRect,
   createDefaultLayout,
   createDefaultOpacity,
   createDefaultVisibility,
+  loadFilmDioramaRect,
   loadHudLayout,
   loadHudOpacity,
   loadHudVisibility,
+  saveFilmDioramaRect,
   saveHudLayout,
   saveHudOpacity,
   saveHudVisibility,
@@ -133,6 +127,10 @@ export function ObservatoryApp() {
   const [hudEnabled, setHudEnabled] = useState(true);
   const [visibility, setVisibility] = useState<HudVisibility>(() => loadHudVisibility());
   const [hudOpacity, setHudOpacity] = useState<number>(() => loadHudOpacity());
+  /** The film window's rectangle in the Film & Diorama view; null keeps its default. */
+  const [filmDioramaRect, setFilmDioramaRect] = useState<HudRect | null>(() =>
+    loadFilmDioramaRect(),
+  );
   const [scriptExpanded, setScriptExpanded] = useState(false);
   /** Size the expanded reader was resized to; null keeps the default expanded size. */
   const [scriptExpandedSize, setScriptExpandedSize] = useState<{ w: number; h: number } | null>(
@@ -177,22 +175,10 @@ export function ObservatoryApp() {
     setVisibility(next);
   }, []);
 
-  const setOpacityLevel = useCallback((value: number) => {
-    saveHudOpacity(value);
-    setHudOpacity(value);
-  }, []);
-
-  // Per-window settings: each window owns its opacity, apart from the master HUD opacity.
-  const [panelSettings, setPanelSettings] = useState<HudPanelSettingsMap>(() =>
-    loadHudPanelSettings(),
-  );
-
-  const setPanelOpacity = useCallback((id: HudPanelId, opacity: number) => {
-    setPanelSettings((prev) => {
-      const next = setHudPanelOpacity(prev, id, opacity);
-      if (next !== prev) saveHudPanelSettings(next);
-      return next;
-    });
+  /** One opacity for every window: moving any header's slider moves them all. */
+  const setOpacityLevel = useCallback((percent: number) => {
+    saveHudOpacity(percent);
+    setHudOpacity(percent);
   }, []);
 
   const loopWindow = useMemo(() => {
@@ -285,6 +271,11 @@ export function ObservatoryApp() {
     setLayout((prev) => clampLayout(prev ?? createDefaultLayout(bounds), bounds));
   }, [bounds]);
 
+  useLayoutEffect(() => {
+    if (!bounds) return;
+    setFilmDioramaRect((prev) => (prev ? clampRect(prev, bounds, PANEL_MIN.film) : null));
+  }, [bounds]);
+
   const commitPanel = useCallback((id: HudPanelId, next: HudRect) => {
     setLayout((prev) => {
       if (!prev) return prev;
@@ -320,6 +311,12 @@ export function ObservatoryApp() {
   const resetPanel = useCallback(
     (id: HudPanelId) => {
       if (!bounds) return;
+      // The film window has its own rectangle in the Film & Diorama view.
+      if (id === 'film' && view === 'film-diorama') {
+        clearFilmDioramaRect();
+        setFilmDioramaRect(null);
+        return;
+      }
       const rect = createDefaultLayout(bounds)[id];
       if (id === 'script') {
         setScriptExpandedSize(null);
@@ -328,27 +325,26 @@ export function ObservatoryApp() {
         commitPanel(id, rect);
       }
     },
-    [bounds, commitPanel, commitScript],
+    [bounds, commitPanel, commitScript, view],
   );
 
-  /** The chrome every window shares: its own opacity, reset and close. */
-  const windowControls = useCallback(
-    (id: HudPanelId): HudWindowControls => ({
-      label: HUD_PANEL_LABELS[id],
-      opacity: panelSettings[id].opacity,
-      onSetOpacity: (value) => setPanelOpacity(id, value),
+  /** The chrome every window shares: the shared opacity slider, its own reset and hide. */
+  const windowChrome = useCallback(
+    (id: HudPanelId) => ({
+      opacity: hudOpacity,
+      onOpacityChange: setOpacityLevel,
       onReset: () => resetPanel(id),
       onClose: () => togglePanel(id),
     }),
-    [panelSettings, setPanelOpacity, resetPanel, togglePanel],
+    [hudOpacity, setOpacityLevel, resetPanel, togglePanel],
   );
 
   const handleResetLayout = useCallback(() => {
     clearHudLayout();
     clearHudVisibility();
     clearHudOpacity();
-    clearHudPanelSettings();
-    setPanelSettings(createDefaultPanelSettings());
+    clearFilmDioramaRect();
+    setFilmDioramaRect(null);
     setScriptExpandedSize(null);
     setVisibility(createDefaultVisibility());
     setHudOpacity(createDefaultOpacity());
@@ -439,6 +435,17 @@ export function ObservatoryApp() {
           )
         : layout.script
       : null;
+  // The film window follows whichever view is on screen: each keeps its own rectangle.
+  const filmRect =
+    layout && bounds
+      ? view === 'film-diorama'
+        ? clampRect(
+            filmDioramaRect ?? createDefaultFilmDioramaRect(bounds),
+            bounds,
+            PANEL_MIN.film,
+          )
+        : layout.film
+      : null;
 
   return (
     <div
@@ -455,8 +462,6 @@ export function ObservatoryApp() {
           visibility,
           onTogglePanel: togglePanel,
           onShowAll: showAllPanels,
-          opacity: hudOpacity,
-          onSetOpacity: setOpacityLevel,
           stageLook,
           onSetStageLook: chooseStageLook,
           figureLook,
@@ -518,7 +523,7 @@ export function ObservatoryApp() {
         {layout && bounds && scriptRect && (
           <div
             className={'pointer-events-none absolute inset-0 ' + UI_TOKENS.motion.fade}
-            style={{ opacity: hudOpacity }}
+            style={{ opacity: hudOpacity / 100 }}
           >
             <HudPanel
               panelId="script"
@@ -531,7 +536,7 @@ export function ObservatoryApp() {
               onCommit={commitScript}
               icon={<ScriptIcon className="h-3.5 w-3.5" />}
               title="Auteur Script"
-              controls={windowControls('script')}
+              {...windowChrome('script')}
               actions={
                 <button
                   type="button"
@@ -581,7 +586,7 @@ export function ObservatoryApp() {
               onCommit={(next) => commitPanel('inspector', next)}
               icon={<InspectorIcon className="h-3.5 w-3.5" />}
               title="Inspector"
-              controls={windowControls('inspector')}
+              {...windowChrome('inspector')}
             >
               <ActiveCueInspector
                 dataset={dataset}
@@ -618,7 +623,7 @@ export function ObservatoryApp() {
                   onResetView={handleResetView}
                 />
               }
-              controls={windowControls('timeline')}
+              {...windowChrome('timeline')}
             >
               <CueTimeline
                 dataset={dataset}
@@ -648,11 +653,18 @@ export function ObservatoryApp() {
               onDismissError={
                 activePlayerError ? () => setDismissedError(activePlayerError) : undefined
               }
-              rect={layout.film}
+              rect={filmRect ?? layout.film}
               bounds={bounds}
               hidden={!hudEnabled || !visibility.film}
-              onCommit={(next) => commitPanel('film', next)}
-              controls={windowControls('film')}
+              onCommit={(next) => {
+                if (view === 'film-diorama') {
+                  setFilmDioramaRect(next);
+                  saveFilmDioramaRect(next);
+                } else {
+                  commitPanel('film', next);
+                }
+              }}
+              {...windowChrome('film')}
             />
           </div>
         )}

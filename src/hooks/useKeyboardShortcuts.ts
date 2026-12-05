@@ -54,10 +54,10 @@ export function resolveShortcut(event: ShortcutEventLike): ShortcutAction | null
   if (event.key === 'ArrowRight') {
     return { kind: 'seek-relative', deltaSec: event.shiftKey ? 5 : 1 };
   }
-  if (event.key === '1') return { kind: 'reset-view' };
-  if (event.key === '2') return { kind: 'camera-mode', mode: 'scripted' };
-  if (event.key === '3') return { kind: 'camera-mode', mode: 'free' };
-  if (event.key === '4') return { kind: 'camera-mode', mode: 'stage-pov' };
+  if (event.key === '1') return { kind: 'camera-mode', mode: 'scripted' };
+  if (event.key === '2') return { kind: 'camera-mode', mode: 'free' };
+  if (event.key === '3') return { kind: 'camera-mode', mode: 'stage-pov' };
+  if (event.key === 'r' || event.key === 'R') return { kind: 'reset-view' };
   if (event.key === 'v' || event.key === 'V') return { kind: 'toggle-film' };
   if (event.key === 'h' || event.key === 'H') return { kind: 'toggle-hud' };
   if (event.key === 'Escape') return { kind: 'clear-selection' };
@@ -68,7 +68,7 @@ export interface ShortcutHandlers {
   onTogglePlay: () => void;
   onStepFrames: (frames: number) => void;
   onSeekRelative: (deltaSec: number) => void;
-  /** 1: cut to the fixed front view in Free Orbit. */
+  /** R: cut to the fixed front view in Free Orbit. */
   onResetView: () => void;
   onSetCameraMode: (mode: CameraViewMode) => void;
   onToggleFilm: () => void;

@@ -386,5 +386,65 @@ Execute this project phase-by-phase. **Do not start Phase $N+1$ until every auto
 
 - `HudPanel` now renders an outer positioned wrapper that carries the transform, size and opacity, with the clipped window as its child; that is what lets the above slot escape the window's `overflow-hidden` while still moving and fading with it.
 - The row is deliberately not part of the HUD's panel settings: it belongs to the play panel, so it inherits that panel's visibility and opacity.
+- *Superseded by Phase 12:* reset moved to `R` and the cameras back to `1`–`3`.
 - The row flips below its window when there is less than `32px` of room above, so a Timeline window parked at the top of the stage never loses its camera controls.
+
+---
+
+## Phase 11: Window Chrome — Shared Opacity Slider and Header Reset
+
+**Goal:** Replace each window's settings menu with an opacity slider in its title bar, expose Reset as its own header button, and make the opacity one value shared by every window. UI-only: the master clock, the stage maths and the entity interaction contract are untouched.
+
+### Deliverables
+
+- **Opacity slider on every window** (`src/ui/OpacitySlider.tsx`, new `OpacityIcon`): a range input from 40 to 100 % in steps of 10, with the value shown in its tooltip and `aria-valuetext`. Its styling lives in `src/index.css` (`.obs-opacity-slider`), sized to the 22px header controls; the glyph hides below a 400px window so the window's own name keeps its room.
+- **One shared value.** `hudLayout.ts` now exposes `HUD_OPACITY_MIN / MAX / STEP / DEFAULT` and `clampHudOpacity`, stores percent, and reads a fraction written by an earlier build as percent. The app shell owns the value and hands the same `opacity` / `onOpacityChange` to every window, so moving any slider moves them all; the HUD layer applies it once.
+- **Reset as a header button**, next to the slider and the hide button. It resets that window alone.
+- **Removed:** the per-window settings menu (`HudWindowMenu.tsx`), the per-window opacity store (`hudPanelSettings.ts`) and the master opacity row in the header Settings popover.
+
+### Phase 11 Gate Checks (Must Pass)
+
+- [x] **Build & Static Checks:** `tsc --noEmit` 0 errors, `oxlint src scripts tests` 0 errors, `vitest run` 40 files / 310 tests, `npm run build` clean.
+- [x] **Window Chrome Contract (Vitest):** `tests/hud-window-controls.test.tsx` — every window carries the slider, reset and hide controls, the slider is a range input with the declared min / max / step, no window has a settings menu, and a window without chrome has none of it.
+- [x] **Opacity Store Contract (Vitest):** `tests/hud-layout.test.ts` — the range and default, clamping, persistence, and the legacy-fraction read.
+- [x] **Existing Contracts Re-Run:** `tests/scale-adoption.test.ts`, `tests/motion-policy.test.ts`, `tests/contrast.test.ts`, `tests/app-header.test.tsx`, `tests/hud-resize.test.ts` and `tests/default-reset-view.test.ts` all green.
+- [x] **Runtime Behaviour (in-app browser, `?clock=procedural`, 1280×720):**
+  1. **Chrome:** no window exposes a settings menu; each header shows the slider, `Reset <window>` and `Hide <window>`; the Settings popover no longer lists an opacity control.
+  2. **Sync:** all four sliders read 100; a mid-track click on the film window's slider moved all four to 70, and one arrow-key step moved all four to 60, with the HUD layer following; the window did not move, so the slider never starts a drag.
+  3. **Reset:** a `(+40,+25)` title-bar drag moved the Timeline window, and its Reset button put that window back at its default rectangle while the other three stayed where they were.
+  4. **Persistence:** the value survived a reload; `Reset HUD` restored 100 % and the default arrangement.
+  5. **Titles:** every window title stays on one line, none ellipsized, at the default window sizes.
+- [x] **Read-Only Sibling Check:** `git status --porcelain` reports zero modifications in `stageplay`, `Screenplay-Sync` and `ScriptFlow`.
+  - *Not verified:* YouTube playback (unchanged from earlier phases).
+
+**Phase 11 Implementation Notes**
+
+- The opacity moved from per-window state to one shell value, so the HUD layer applies it once and the windows no longer carry an opacity of their own; a hidden window is still fully transparent.
+- The slider keeps the old floor (40 %) and adds finer steps, so no saved choice can become unreadable.
+- Header space is tight at the smallest window widths, so the opacity glyph is the first thing to go below 400px, and window titles truncate rather than wrap.
+
+---
+
+## Phase 12: Reset on `R`, and the Film & Diorama Film Window
+
+**Goal:** Move the reset shortcut to `R` and give the camera keys back to `1`–`3`, and give the Film & Diorama view its own film placement: bottom-left, a quarter of the stage wide. UI-only: the master clock, the stage maths and the entity interaction contract are untouched.
+
+### Deliverables
+
+- **Hotkeys.** `R` (or `r`) resolves to `reset-view`; `1` / `2` / `3` pick Scripted / Free Orbit / Stage POV; `4` is unbound. The view row shows `R`, `1`, `2`, `3`.
+- **A second film rectangle.** `hudLayout.ts` gains `FILM_DIORAMA_WIDTH_RATIO` (0.25), `createDefaultFilmDioramaRect` (bottom-left, 16:9 plus the title bar, clamped to the film's own width limits) and its own load / save / clear. The app shell holds it beside the shared layout, clamps it on resize, routes the film window's commits and Reset to whichever view is on screen, and `Reset HUD` clears both.
+
+### Phase 12 Gate Checks (Must Pass)
+
+- [x] **Build & Static Checks:** `tsc --noEmit` 0 errors, `oxlint src scripts tests` 0 errors, `vitest run` all green, `npm run build` clean.
+- [x] **Hotkey Contract (Vitest):** `tests/keyboard-shortcuts.test.ts` — `1` / `2` / `3` map to the three cameras, `r` and `R` to `reset-view`, `4` is unbound; `tests/diorama-view-controls.test.tsx` — the row shows `R`, `1`, `2`, `3`.
+- [x] **Film Rectangle Contract (Vitest):** `tests/hud-layout.test.ts` — the Film & Diorama default sits bottom-left at a quarter of the stage width with the picture at 16:9, stays inside the stage at every tested size, and persists separately from the Details rectangle.
+- [x] **Runtime Behaviour (in-app browser, `?clock=procedural`, 1280×720):** the film window opens bottom-left at 25 % of the stage width in Film & Diorama and top-left at its own size in Details; moving or resetting it in one view leaves the other untouched; the value survives a reload; `R` and `1`–`3` switch the views as labelled.
+- [x] **Read-Only Sibling Check:** `git status --porcelain` reports zero modifications in `stageplay`, `Screenplay-Sync` and `ScriptFlow`.
+  - *Not verified:* YouTube playback (unchanged from earlier phases).
+
+**Phase 12 Implementation Notes**
+
+- The two film rectangles are separate stores on purpose: the Details arrangement keeps its 320px top-left film, and the Film & Diorama arrangement keeps its bottom-left quarter-width film.
+- At 25 % the film clears the centred play panel from about 1150px of stage width upwards; below that (the desktop gate allows 1024px) the film can touch the panel's left edge, because the film's own minimum width is 240px.
 

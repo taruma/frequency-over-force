@@ -1,5 +1,6 @@
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
+  HUD_OPACITY_DEFAULT,
   HUD_RESIZE_HANDLES,
   PANEL_HEADER_H,
   clampRect,
@@ -8,7 +9,8 @@ import {
   type HudRect,
   type HudResizeHandle,
 } from './hudLayout';
-import { HudWindowMenu, type HudWindowControls } from './HudWindowMenu';
+import { OpacitySlider } from './OpacitySlider';
+import { CloseIcon, ReplayIcon } from './icons';
 import { UI_TOKENS } from './tokens';
 
 export interface HudPanelProps {
@@ -25,8 +27,13 @@ export interface HudPanelProps {
   actions?: ReactNode;
   /** Docked above the window's top-left corner, outside its clip, moving and hiding with it. */
   above?: ReactNode;
-  /** The chrome every window shares: its own settings and close. Omit for a window with none. */
-  controls?: HudWindowControls;
+  /** The shared window opacity in percent; every window header shows the same slider. */
+  opacity?: number;
+  onOpacityChange?: (percent: number) => void;
+  /** Puts this window back at its default position and size. */
+  onReset?: () => void;
+  /** Hides this window; it stays mounted and comes back from the header settings. */
+  onClose?: () => void;
   /** Committed once, on pointer release — never per pointer move. */
   onCommit: (next: HudRect) => void;
   /** Hidden panels keep their box and their children mounted, but stop painting and taking input. */
@@ -83,8 +90,8 @@ const RESIZE_HANDLE_GLYPH: Record<HudResizeHandle, string> = {
  * committed rectangle is pushed to React state (and persisted) on release.
  *
  * The title bar is the same in every window — icon, title, the window's own
- * actions, then the shared settings and close controls — so no window brings its
- * own chrome.
+ * actions, then the shared opacity slider, reset and hide controls — so no window
+ * brings its own chrome.
  */
 export function HudPanel({
   panelId,
@@ -96,7 +103,10 @@ export function HudPanel({
   title,
   actions,
   above,
-  controls,
+  opacity,
+  onOpacityChange,
+  onReset,
+  onClose,
   onCommit,
   hidden = false,
   resizable = false,
@@ -178,8 +188,8 @@ export function HudPanel({
         transform: 'translate3d(' + rect.x + 'px,' + rect.y + 'px,0)',
         width: rect.w + 'px',
         height: rect.h + 'px',
-        // The window's own opacity; a hidden window is fully transparent either way.
-        opacity: hidden ? 0 : (controls?.opacity ?? 1),
+        // The shared opacity lives on the HUD layer; a hidden window is fully transparent.
+        opacity: hidden ? 0 : 1,
       }}
       className={
         'pointer-events-none absolute left-0 top-0 ' +
@@ -214,21 +224,49 @@ export function HudPanel({
         onPointerUp={finish}
         onPointerCancel={finish}
         style={{ height: PANEL_HEADER_H }}
-        className="flex shrink-0 cursor-grab select-none items-center gap-2 border-b border-border-subtle bg-surface-subtle/80 px-3 touch-none active:cursor-grabbing"
+        className="flex shrink-0 cursor-grab select-none items-center gap-1 border-b border-border-subtle bg-surface-subtle/80 px-3 touch-none active:cursor-grabbing"
       >
         <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
           {icon && <span className="flex shrink-0 items-center text-text-faint">{icon}</span>}
-          <span className={UI_TOKENS.layout.sectionTitleMini}>{title}</span>
+          <span className={UI_TOKENS.layout.sectionTitleMini + ' truncate'}>{title}</span>
         </div>
-        {(actions || controls) && (
-          // Presses on the controls, and inside the window menu they open, must not start a
-          // drag. They also sit above the top corner handles, which overlap this corner.
+        {(actions || onOpacityChange || onReset || onClose) && (
+          // Presses on the controls must not start a drag. They also sit above the top
+          // corner handles, which overlap this corner.
           <div
             onPointerDown={(event) => event.stopPropagation()}
             className="relative z-10 flex shrink-0 items-center gap-1"
           >
             {actions}
-            {controls && <HudWindowMenu {...controls} />}
+            {onOpacityChange && (
+              <OpacitySlider
+                value={opacity ?? HUD_OPACITY_DEFAULT}
+                onChange={onOpacityChange}
+                label={title}
+              />
+            )}
+            {onReset && (
+              <button
+                type="button"
+                onClick={onReset}
+                title={'Reset ' + title}
+                aria-label={'Reset ' + title}
+                className={UI_TOKENS.button.headerIcon}
+              >
+                <ReplayIcon className="h-3.5 w-3.5" />
+              </button>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                title={'Hide ' + title}
+                aria-label={'Hide ' + title}
+                className={UI_TOKENS.button.headerIcon}
+              >
+                <CloseIcon className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         )}
       </header>

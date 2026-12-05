@@ -13,8 +13,6 @@ const SETTINGS: SettingsMenuProps = {
   visibility: { script: true, inspector: true, timeline: true, film: true },
   onTogglePanel: () => {},
   onShowAll: () => {},
-  opacity: 1,
-  onSetOpacity: () => {},
   stageLook: 'blueprint',
   onSetStageLook: () => {},
   figureLook: 'blueprint',

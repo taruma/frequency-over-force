@@ -42,8 +42,20 @@ export const HUD_PANEL_SHORT_LABELS: Readonly<Record<HudPanelId, string>> = {
 /** Which panels the user has chosen to display. */
 export type HudVisibility = Record<HudPanelId, boolean>;
 
-/** Whole-panel opacity levels offered by the Panels menu. */
-export const HUD_OPACITY_LEVELS: readonly number[] = [1, 0.8, 0.6, 0.4];
+/**
+ * The window opacity slider, in percent. Every window header carries the same
+ * slider and the app shell owns one value, so moving any slider moves them all.
+ */
+export const HUD_OPACITY_MIN = 40;
+export const HUD_OPACITY_MAX = 100;
+export const HUD_OPACITY_STEP = 10;
+export const HUD_OPACITY_DEFAULT = 100;
+
+/** Keeps a slider value inside the offered range. */
+export function clampHudOpacity(percent: number): number {
+  if (!Number.isFinite(percent)) return HUD_OPACITY_DEFAULT;
+  return Math.min(HUD_OPACITY_MAX, Math.max(HUD_OPACITY_MIN, Math.round(percent)));
+}
 
 /** Height of every panel's drag title bar, in px. */
 export const PANEL_HEADER_H = 32;
@@ -291,26 +303,70 @@ export function clearHudVisibility(): void {
 }
 
 export function createDefaultOpacity(): number {
-  return HUD_OPACITY_LEVELS[0];
+  return HUD_OPACITY_DEFAULT;
 }
 
-/** Restores the saved HUD opacity, falling back to fully opaque. */
+/** Restores the saved window opacity, falling back to fully opaque. */
 export function loadHudOpacity(): number {
   try {
     const raw = window.localStorage.getItem(OPACITY_KEY);
-    if (!raw) return createDefaultOpacity();
+    if (!raw) return HUD_OPACITY_DEFAULT;
     const value = Number(raw);
-    return HUD_OPACITY_LEVELS.includes(value) ? value : createDefaultOpacity();
+    if (!Number.isFinite(value)) return HUD_OPACITY_DEFAULT;
+    // Earlier builds stored a fraction (1, 0.8, 0.6, 0.4); the slider stores percent.
+    return clampHudOpacity(value <= 1 ? value * 100 : value);
   } catch {
-    return createDefaultOpacity();
+    return HUD_OPACITY_DEFAULT;
   }
 }
 
-export function saveHudOpacity(opacity: number): void {
+export function saveHudOpacity(percent: number): void {
   try {
-    window.localStorage.setItem(OPACITY_KEY, String(opacity));
+    window.localStorage.setItem(OPACITY_KEY, String(clampHudOpacity(percent)));
   } catch {
     // Storage can be unavailable (private mode); the choice then lasts for the session.
+  }
+}
+
+/**
+ * The film window has a second default in the Film & Diorama view: bottom-left,
+ * a quarter of the stage wide. That view keeps its own rectangle, so the two
+ * arrangements never drag each other around.
+ */
+export const FILM_DIORAMA_WIDTH_RATIO = 0.25;
+const FILM_DIORAMA_KEY = 'fof-hud-film-diorama-v1';
+
+export function createDefaultFilmDioramaRect(bounds: HudBounds): HudRect {
+  const w = clamp(Math.round(bounds.w * FILM_DIORAMA_WIDTH_RATIO), FILM_MIN_W, FILM_MAX_W);
+  const h = filmHeightFor(w);
+  return clampRect({ x: EDGE, y: bounds.h - h - EDGE, w, h }, bounds, PANEL_MIN.film);
+}
+
+/** The saved Film & Diorama film rectangle, or null when it is still the default. */
+export function loadFilmDioramaRect(): HudRect | null {
+  try {
+    const raw = window.localStorage.getItem(FILM_DIORAMA_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    return isRect(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveFilmDioramaRect(rect: HudRect): void {
+  try {
+    window.localStorage.setItem(FILM_DIORAMA_KEY, JSON.stringify(rect));
+  } catch {
+    // Storage can be unavailable (private mode); the rectangle then lasts for the session.
+  }
+}
+
+export function clearFilmDioramaRect(): void {
+  try {
+    window.localStorage.removeItem(FILM_DIORAMA_KEY);
+  } catch {
+    // Ignore storage access errors.
   }
 }
 

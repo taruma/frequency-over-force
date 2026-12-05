@@ -44,16 +44,18 @@ whichever play panel is on screen.
 - **Inspector** — active cues, stage-camera optics and the selected entity.
 - **Timeline** — transport, shot bands and the five cue tracks.
 
-The default arrangement puts the **reference film top-left**, the script beside it, the inspector
-top-right and the **timeline centred along the bottom edge**. Every window stays draggable and
+In Details the default arrangement puts the **reference film top-left**, the script beside it, the
+inspector top-right and the **timeline centred along the bottom edge**. Every window stays draggable and
 resizable **from all four corners**; `Reset HUD` in the settings menu restores positions, panel
-choice, master opacity and every window's own opacity together.
+choice and window opacity together.
 
 In **Film & Diorama** the Timeline window is hidden, so that view carries its own small transport
 docked bottom-centre over the diorama: **Play / Pause**, **Replay** (back to `0.0s`, then play),
 **speed** (a popover with `0.5× / 1× / 1.5×`), **Mute** and the timecode over one scrub track,
 plus a control that collapses the panel to that scrub track alone. Frame stepping stays in the
-Details view's Timeline header and on the `[` / `]` keys.
+Details view's Timeline header and on the `[` / `]` keys. The film window has its own default in
+this view — **bottom-left, a quarter of the stage wide** — and its own rectangle, so moving it here
+never disturbs the Details arrangement.
 
 The panel's width is the same at every speed — the speed trigger holds a fixed minimum width, so
 the label changing from `1×` to `0.5×` moves nothing. The scrub track carries a playhead dot that
@@ -84,15 +86,15 @@ and the Inspector still cross-link to every entity, pickable or not.
   paused. The scripted camera stays locked during playback, and Stage POV is the stage camera's
   own view.
 - **View row** — one compact horizontal line docked above the top-left corner of the play panel:
-  **Reset** (`1`), then the camera view switch — **Scripted** (`2`), **Orbit** (`3`) and **Stage**
-  (`4`) — as single words at the smallest type step, each showing its key. Reset always switches to
+  **Reset** (`R`), then the camera view switch — **Scripted** (`1`), **Orbit** (`2`) and **Stage**
+  (`3`) — as single words at the smallest type step, each showing its key. Reset always switches to
   **Free Orbit** and cuts the camera to one fixed front view of the stage (centred on the stage's
   centre line, from the house side, the whole hall in frame), whatever the playhead is doing and
   whatever view was active — so the view you asked for survives playback and scrubbing. **The app
   opens in exactly that state**, so a refresh shows what Reset shows.
   The row belongs to the play panel it sits on: in Film & Diorama it rides above the transport and
   disappears when that panel collapses to the scrubber; in Details it rides above the Timeline
-  window, moving, resizing and hiding with it. The `1`–`4` keys work in both views regardless.
+  window, moving, resizing and hiding with it. The `R` and `1`–`3` keys work in both views regardless.
 
 Only the camera **body** is clickable. The frustum rays and the translucent focus plane are
 illustrations, and a click passes through them to whatever stands behind.
@@ -100,13 +102,13 @@ illustrations, and a click passes through them to whatever stands behind.
 ### Windows
 
 Every window has the same title bar: its icon and name, whatever actions belong to that window
-alone (the script's `Full script`), then a **settings** menu
-and a **close** button. The settings menu sets that window's own **opacity** (100 / 80 / 60 / 40 %)
-and offers **Reset window**, which puts it back at its default position and size. Opacity is
-per-window and multiplies with the master HUD opacity from the header, so one window can be dimmed
-without touching the rest; the choice is remembered across reloads. Closing hides the window
-without unmounting it — it comes back from the header settings, from `Show all`, or with `V` for
-the film.
+alone (the script's `Full script`), then the shared **opacity slider**, a **Reset** button and a
+**close** button. A window has no settings menu any more: the slider is one continuous range from
+40 to 100 %, and its value is shared, so moving it in any window moves every window at once.
+Opacity fades whole windows, text included, so the diorama reads through them, and the choice is
+remembered across reloads. **Reset** puts that window alone back at its default position and size.
+Closing hides the window without unmounting it — it comes back from the header settings, from
+`Show all`, or with `V` for the film.
 
 Every window resizes from **all four corners**: the corner you drag follows the pointer and the
 opposite corner stays anchored, and growth stops at the stage edge that anchored side is pinned
@@ -124,11 +126,10 @@ player error chip appears beside the title only while there is an error.
 
 The **Settings** popover is the single place for everything that is not a camera view:
 
-- **HUD** — show or hide the whole HUD (`H`), choose which panels are displayed (the film is `V`),
-  and set the **master** opacity for all of them to 100 / 80 / 60 / 40 %. Opacity fades whole panels,
-  text included, so the diorama reads through them; each window's own opacity multiplies with it.
-  Panel choice and opacity are remembered across reloads. Hiding a panel only stops it painting and
-  taking input — it stays mounted, so the YouTube host is never torn down.
+- **HUD** — show or hide the whole HUD (`H`) and choose which panels are displayed (the film is
+  `V`). Panel choice is remembered across reloads; window opacity is not here, it lives on each
+  window's own header slider. Hiding a panel only stops it painting and taking input — it stays
+  mounted, so the YouTube host is never torn down.
 - **3D look** — **Stage**: the **Blueprint** diorama (flat mannequins over the metric floor grid)
   or the **Textured** look, a procedurally painted lecture hall (walnut panelling, three
   chalkboards, desk, banker's lamp, metronome, a stage with an oak nosing, backless benches, a
@@ -171,8 +172,8 @@ instead of mounting the stage.
 | `Space` | Play / pause (restarts from `0.0s` at the end) |
 | `[` / `]` | Frame step ∓1/30s (pauses playback) |
 | `←` / `→` | Seek ∓1s (`Shift` for ∓5s) |
-| `1` | Reset view (Free Orbit at the fixed front view) |
-| `2` / `3` / `4` | Scripted Observer / Free Orbit / Stage Cam POV |
+| `R` | Reset view (Free Orbit at the fixed front view) |
+| `1` / `2` / `3` | Scripted Observer / Free Orbit / Stage Cam POV |
 | `V` | Show / hide the floating reference film |
 | `H` | Show / hide the HUD panels |
 | `Esc` | Clear the 3D selection (closes an open menu first) |

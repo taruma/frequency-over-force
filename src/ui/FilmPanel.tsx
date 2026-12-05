@@ -1,6 +1,5 @@
 import type { MediaPlayerError } from '../media/mediaTypes';
 import { HudPanel } from './HudPanel';
-import type { HudWindowControls } from './HudWindowMenu';
 import { FilmIcon } from './icons';
 import { UI_TOKENS } from './tokens';
 import {
@@ -18,8 +17,11 @@ export interface FilmPanelProps {
   bounds: HudBounds;
   hidden: boolean;
   onCommit: (next: HudRect) => void;
-  /** The chrome every window shares: this window's own settings and close. */
-  controls: HudWindowControls;
+  /** The chrome every window shares: the shared opacity slider, reset and hide. */
+  opacity: number;
+  onOpacityChange: (percent: number) => void;
+  onReset: () => void;
+  onClose: () => void;
   /** Player-side failure shown over the picture; the host underneath stays mounted. */
   error: MediaPlayerError | null;
   onDismissError?: () => void;
@@ -31,7 +33,7 @@ export interface FilmPanelProps {
  * stage, so the YouTube iframe is never unmounted and the canvas never resizes.
  *
  * The window carries no transport of its own: the camera views and replay live with the
- * play panel, so the header holds only the shared settings and close controls.
+ * play panel, so the header holds only the shared opacity slider, reset and hide controls.
  */
 export function FilmPanel({
   onContainer,
@@ -39,7 +41,10 @@ export function FilmPanel({
   bounds,
   hidden,
   onCommit,
-  controls,
+  opacity,
+  onOpacityChange,
+  onReset,
+  onClose,
   error,
   onDismissError,
 }: FilmPanelProps) {
@@ -58,7 +63,10 @@ export function FilmPanel({
       bodyClassName="bg-black"
       icon={<FilmIcon className="h-3.5 w-3.5" />}
       title="Reference film"
-      controls={controls}
+      opacity={opacity}
+      onOpacityChange={onOpacityChange}
+      onReset={onReset}
+      onClose={onClose}
     >
       <div className="relative h-full w-full">
         <div ref={onContainer} className="h-full w-full" title="Reference film" />
