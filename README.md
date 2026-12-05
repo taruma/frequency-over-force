@@ -36,8 +36,8 @@ YouTube host underneath is never unmounted.
 
 The 3D stage fills the whole viewport under a 48px header. Everything else is a HUD layer of
 draggable windows floating above it — the WebGL canvas is never resized or re-rendered when a
-panel moves. The diorama's own view controls (camera view switch and `Reset view`) sit in its
-bottom-right corner, underneath those windows.
+panel moves. The view row (camera view switch and `Reset view`) docks above the top-left corner of
+whichever play panel is on screen.
 
 - **Auteur Script** — the compact now-line (only the Macro-States firing right now); `Full script`
   expands the whole reader in place.
@@ -58,7 +58,8 @@ Details view's Timeline header and on the `[` / `]` keys.
 The panel's width is the same at every speed — the speed trigger holds a fixed minimum width, so
 the label changing from `1×` to `0.5×` moves nothing. The scrub track carries a playhead dot that
 follows the clock, and collapsing the panel leaves one slim line: the track still takes a click
-anywhere along it to seek, with the dot and a small expand control beside it.
+anywhere along it to seek, with the dot and a small expand control beside it. The view row sits
+above the panel's top-left corner and leaves with the controls when the panel collapses.
 
 ### Stage
 
@@ -82,15 +83,16 @@ and the Inspector still cross-link to every entity, pickable or not.
 - **Orbit / zoom / pan** — drag, wheel and right-drag in Free Orbit, and in Scripted view while
   paused. The scripted camera stays locked during playback, and Stage POV is the stage camera's
   own view.
-- **View controls** — the diorama's own control stack in its bottom-right corner, with the camera
-  view switch (**Scripted** / **Free Orbit** / **Stage POV**, each showing its `1` `2` `3` key) and
-  **Reset view** merged into one stack. Reset view always switches to **Free Orbit** and cuts the
-  camera to one fixed front view of the stage (centred on the stage's centre line, from the house
-  side, the whole hall in frame), whatever the playhead is doing and whatever view was active — so
-  the view you asked for survives playback and scrubbing. **The app opens in exactly that state**,
-  so a refresh shows what Reset view shows.
-  The stack belongs to the diorama, not the HUD: no panel setting hides it, and HUD windows float
-  above it.
+- **View row** — one compact horizontal line docked above the top-left corner of the play panel:
+  **Reset** (`1`), then the camera view switch — **Scripted** (`2`), **Orbit** (`3`) and **Stage**
+  (`4`) — as single words at the smallest type step, each showing its key. Reset always switches to
+  **Free Orbit** and cuts the camera to one fixed front view of the stage (centred on the stage's
+  centre line, from the house side, the whole hall in frame), whatever the playhead is doing and
+  whatever view was active — so the view you asked for survives playback and scrubbing. **The app
+  opens in exactly that state**, so a refresh shows what Reset shows.
+  The row belongs to the play panel it sits on: in Film & Diorama it rides above the transport and
+  disappears when that panel collapses to the scrubber; in Details it rides above the Timeline
+  window, moving, resizing and hiding with it. The `1`–`4` keys work in both views regardless.
 
 Only the camera **body** is clickable. The frustum rays and the translucent focus plane are
 illustrations, and a click passes through them to whatever stands behind.
@@ -98,7 +100,7 @@ illustrations, and a click passes through them to whatever stands behind.
 ### Windows
 
 Every window has the same title bar: its icon and name, whatever actions belong to that window
-alone (the script's `Full script`, the film's view toggle and `Replay`), then a **settings** menu
+alone (the script's `Full script`), then a **settings** menu
 and a **close** button. The settings menu sets that window's own **opacity** (100 / 80 / 60 / 40 %)
 and offers **Reset window**, which puts it back at its default position and size. Opacity is
 per-window and multiplies with the master HUD opacity from the header, so one window can be dimmed
@@ -117,8 +119,8 @@ in `Full script` too, keeping the size you gave it until the window is reset.
 The 48px bar has three zones: the title on the left, the **active shot** as its own detached
 readout in the middle (`SHOT 02/16 · OTS · Mark — Spikes`, where the framing type is lifted from
 the shot's own label), and the controls on the right. The only control is one **Settings** button:
-the camera view switch is not in the bar — it is part of the diorama's own view controls, next to
-`Reset view`. A player error chip appears beside the title only while there is an error.
+the camera view switch is not in the bar — it belongs to the view row above the play panel. A
+player error chip appears beside the title only while there is an error.
 
 The **Settings** popover is the single place for everything that is not a camera view:
 
@@ -150,9 +152,8 @@ focused control instead of reaching the global play shortcut, Escape closes it a
 closes it. Every other shortcut (arrows, `1` `2` `3`, `H`, `V`, `[` `]`) keeps working, and closing a
 menu with the pointer hands the whole keyboard back; a keyboard user keeps focus on the button.
 
-The reference film window's header carries a **view toggle** (`Stage POV` / `Scripted`, switching
-between the stage camera and the scripted camera), **Replay** (back to the start, then play) and
-the hide button. Their labels collapse to icons when the window is narrower than 360px, and every
+The reference film window carries no transport of its own: its header holds only the shared
+settings and hide controls, because the camera views and replay live with the play panel. Every
 panel shares the same 32px header.
 - **Reference film** — always floating; drag by its title bar, resize from any of its four corners
   (16:9 locked, the opposite corner stays put). The YouTube iframe is never unmounted.
@@ -170,7 +171,8 @@ instead of mounting the stage.
 | `Space` | Play / pause (restarts from `0.0s` at the end) |
 | `[` / `]` | Frame step ∓1/30s (pauses playback) |
 | `←` / `→` | Seek ∓1s (`Shift` for ∓5s) |
-| `1` / `2` / `3` | Scripted Observer / Free Orbit / Stage Cam POV |
+| `1` | Reset view (Free Orbit at the fixed front view) |
+| `2` / `3` / `4` | Scripted Observer / Free Orbit / Stage Cam POV |
 | `V` | Show / hide the floating reference film |
 | `H` | Show / hide the HUD panels |
 | `Esc` | Clear the 3D selection (closes an open menu first) |

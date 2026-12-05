@@ -33,13 +33,14 @@ describe('keyboard shortcuts (Phase 5 gate)', () => {
     });
   });
 
-  it('binds camera mode and layout toggles', () => {
-    expect(resolveShortcut(event({ key: '1' }))).toEqual({
+  it('binds reset view to 1 and the camera modes to 2, 3 and 4', () => {
+    expect(resolveShortcut(event({ key: '1' }))).toEqual({ kind: 'reset-view' });
+    expect(resolveShortcut(event({ key: '2' }))).toEqual({
       kind: 'camera-mode',
       mode: 'scripted',
     });
-    expect(resolveShortcut(event({ key: '2' }))).toEqual({ kind: 'camera-mode', mode: 'free' });
-    expect(resolveShortcut(event({ key: '3' }))).toEqual({
+    expect(resolveShortcut(event({ key: '3' }))).toEqual({ kind: 'camera-mode', mode: 'free' });
+    expect(resolveShortcut(event({ key: '4' }))).toEqual({
       kind: 'camera-mode',
       mode: 'stage-pov',
     });

@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import { usePlayheadLoop } from '../hooks/usePlayheadLoop';
 import type { MediaClockDriver } from '../media/mediaTypes';
 import { formatTimecode } from './format';
@@ -33,6 +40,8 @@ export interface TransportStripProps {
   /** Controlled compact state; omitted, the strip keeps its own. */
   compact?: boolean;
   onCompactChange?: (compact: boolean) => void;
+  /** The view row, docked above the panel's top-left corner while it is expanded. */
+  viewSlot?: ReactNode;
 }
 
 /**
@@ -61,6 +70,7 @@ export function TransportStrip({
   onSeek,
   compact: compactProp,
   onCompactChange,
+  viewSlot,
 }: TransportStripProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const fillRef = useRef<HTMLDivElement | null>(null);
@@ -124,11 +134,14 @@ export function TransportStrip({
   return (
     <div
       className={
-        'pointer-events-none absolute bottom-4 left-1/2 flex ' +
+        'pointer-events-none absolute bottom-4 left-1/2 flex flex-col items-start gap-1 ' +
         UI_TOKENS.size.transportStrip +
-        ' -translate-x-1/2 justify-center'
+        ' -translate-x-1/2'
       }
     >
+      {/* The view row sits above the panel's top-left corner, and leaves when it collapses. */}
+      {!compact && viewSlot && <div className="pointer-events-auto">{viewSlot}</div>}
+
       <div
         data-transport-strip="true"
         data-compact={compact ? 'true' : 'false'}

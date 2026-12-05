@@ -1,7 +1,8 @@
 import type { MediaPlayerError } from '../media/mediaTypes';
 import { HudPanel } from './HudPanel';
 import type { HudWindowControls } from './HudWindowMenu';
-import { CameraIcon, FilmIcon, ReplayIcon, RouteIcon } from './icons';
+import { FilmIcon } from './icons';
+import { UI_TOKENS } from './tokens';
 import {
   FILM_MIN_W,
   filmHeightFor,
@@ -9,7 +10,6 @@ import {
   type HudBounds,
   type HudRect,
 } from './hudLayout';
-import { UI_TOKENS } from './tokens';
 
 export interface FilmPanelProps {
   /** Stable callback ref for the persistent host the YouTube player mounts into once. */
@@ -18,12 +18,6 @@ export interface FilmPanelProps {
   bounds: HudBounds;
   hidden: boolean;
   onCommit: (next: HudRect) => void;
-  /** True while the stage camera is active, so the toggle can offer the way back. */
-  isStagePov: boolean;
-  /** Switches between the scripted camera and the stage camera. */
-  onCompare: () => void;
-  /** Jumps back to the start and plays. */
-  onReplay: () => void;
   /** The chrome every window shares: this window's own settings and close. */
   controls: HudWindowControls;
   /** Player-side failure shown over the picture; the host underneath stays mounted. */
@@ -35,6 +29,9 @@ export interface FilmPanelProps {
  * Always-floating reference film window: draggable by its title bar and resizable from
  * all four corners, with the picture held at 16:9. It is a pure DOM window over the
  * stage, so the YouTube iframe is never unmounted and the canvas never resizes.
+ *
+ * The window carries no transport of its own: the camera views and replay live with the
+ * play panel, so the header holds only the shared settings and close controls.
  */
 export function FilmPanel({
   onContainer,
@@ -42,9 +39,6 @@ export function FilmPanel({
   bounds,
   hidden,
   onCommit,
-  isStagePov,
-  onCompare,
-  onReplay,
   controls,
   error,
   onDismissError,
@@ -65,32 +59,6 @@ export function FilmPanel({
       icon={<FilmIcon className="h-3.5 w-3.5" />}
       title="Reference film"
       controls={controls}
-      actions={
-        <>
-          <button
-            type="button"
-            onClick={onCompare}
-            title={isStagePov ? 'Back to the scripted camera' : 'Switch to the stage camera'}
-            aria-label={isStagePov ? 'Back to the scripted camera' : 'Switch to the stage camera'}
-            className={UI_TOKENS.button.headerAction}
-          >
-            {isStagePov ? <RouteIcon className="h-3 w-3" /> : <CameraIcon className="h-3 w-3" />}
-            <span className="hidden @min-[360px]:inline">
-              {isStagePov ? 'Scripted' : 'Stage POV'}
-            </span>
-          </button>
-          <button
-            type="button"
-            onClick={onReplay}
-            title="Replay from the start"
-            aria-label="Replay from the start"
-            className={UI_TOKENS.button.headerAction}
-          >
-            <ReplayIcon className="h-3 w-3" />
-            <span className="hidden @min-[360px]:inline">Replay</span>
-          </button>
-        </>
-      }
     >
       <div className="relative h-full w-full">
         <div ref={onContainer} className="h-full w-full" title="Reference film" />

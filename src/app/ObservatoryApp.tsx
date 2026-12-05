@@ -407,6 +407,7 @@ export function ObservatoryApp() {
       const driver = clock.driverRef.current;
       if (driver) clock.seek(driver.getCurrentTime() + deltaSec);
     },
+    onResetView: handleResetView,
     onSetCameraMode: setCameraMode,
     onToggleFilm: () => togglePanel('film'),
     onToggleHud: () => setHudEnabled((enabled) => !enabled),
@@ -489,12 +490,6 @@ export function ObservatoryApp() {
           />
         </div>
 
-        <DioramaViewControls
-          cameraMode={loop.cameraMode}
-          onSetCameraMode={setCameraMode}
-          onResetView={handleResetView}
-        />
-
         <ShotBreakdownPill score={score} frame={snapshot.frame} />
 
         {view === 'film-diorama' && (
@@ -510,6 +505,13 @@ export function ObservatoryApp() {
             onToggleMute={clock.toggleMute}
             onSetPlaybackRate={clock.setPlaybackRate}
             onSeek={clock.seek}
+            viewSlot={
+              <DioramaViewControls
+                cameraMode={loop.cameraMode}
+                onSetCameraMode={setCameraMode}
+                onResetView={handleResetView}
+              />
+            }
           />
         )}
 
@@ -609,6 +611,13 @@ export function ObservatoryApp() {
               onCommit={(next) => commitPanel('timeline', next)}
               icon={<TimelineIcon className="h-3.5 w-3.5" />}
               title="Timeline"
+              above={
+                <DioramaViewControls
+                  cameraMode={loop.cameraMode}
+                  onSetCameraMode={setCameraMode}
+                  onResetView={handleResetView}
+                />
+              }
               controls={windowControls('timeline')}
             >
               <CueTimeline
@@ -643,11 +652,6 @@ export function ObservatoryApp() {
               bounds={bounds}
               hidden={!hudEnabled || !visibility.film}
               onCommit={(next) => commitPanel('film', next)}
-              isStagePov={loop.cameraMode === 'stage-pov'}
-              onCompare={() =>
-                loop.setCameraMode(loop.cameraMode === 'stage-pov' ? 'scripted' : 'stage-pov')
-              }
-              onReplay={handleReplay}
               controls={windowControls('film')}
             />
           </div>

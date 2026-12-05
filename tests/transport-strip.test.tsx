@@ -41,6 +41,18 @@ describe('transport strip', () => {
     expect(thumb).toContain('rounded-full');
   });
 
+  it('docks the view row above the panel and drops it when compacted', () => {
+    const row = <span data-view-row="true">views</span>;
+    const expanded = renderStrip({ viewSlot: row });
+    expect(expanded).toContain('data-view-row="true"');
+    // Above the panel, not inside it.
+    expect(expanded.indexOf('data-view-row="true"')).toBeLessThan(
+      expanded.indexOf('data-transport-strip="true"'),
+    );
+    const compact = renderStrip({ compact: true, viewSlot: row });
+    expect(compact).not.toContain('data-view-row="true"');
+  });
+
   it('leaves frame stepping to the Details view', () => {
     const html = renderStrip();
     expect(html).not.toContain('Step back one frame');

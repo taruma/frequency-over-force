@@ -38,12 +38,13 @@ describe('film host wiring (YouTube clock source)', () => {
     expect(src).not.toContain('RefObject');
   });
 
-  it('offers replay and a labelled view toggle in the film header', () => {
+  it('keeps the film header free of the camera toggle and replay', () => {
     const film = read('src/ui/FilmPanel.tsx');
-    expect(film).toContain('onReplay');
-    expect(film).toContain('isStagePov');
-    expect(film).toContain('Stage POV');
-    expect(film).toContain('Scripted');
+    expect(film).not.toContain('onReplay');
+    expect(film).not.toContain('isStagePov');
+    expect(film).not.toContain('onCompare');
+    expect(film).not.toContain('Stage POV');
+    expect(film).not.toContain('Scripted');
   });
 
   it('surfaces player errors over the film without unmounting the host', () => {

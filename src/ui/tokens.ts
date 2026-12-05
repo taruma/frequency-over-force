@@ -104,6 +104,9 @@ export const UI_TOKENS = {
       'flex items-center bg-surface-muted p-0.5 rounded-xl border border-border-control shadow-raised shrink-0',
     segmentedItem: `flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-transparent text-xs font-medium text-text-muted hover:text-text-main hover:bg-surface/60 ${MOTION.colors} active:scale-95 cursor-pointer whitespace-nowrap shrink-0`,
     segmentedItemActive: `flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border-control text-xs font-semibold bg-surface text-text-main shadow-raised ${MOTION.colors} cursor-pointer whitespace-nowrap shrink-0`,
+    /** The compact view row: one word per button, at the smallest type step. */
+    segmentedItemMini: `flex items-center gap-1 px-1.5 py-0.5 rounded-lg border border-transparent text-mini font-medium text-text-muted hover:text-text-main hover:bg-surface/60 ${MOTION.colors} active:scale-95 cursor-pointer whitespace-nowrap shrink-0`,
+    segmentedItemMiniActive: `flex items-center gap-1 px-1.5 py-0.5 rounded-lg border border-border-control text-mini font-semibold bg-surface text-text-main shadow-raised ${MOTION.colors} cursor-pointer whitespace-nowrap shrink-0`,
   },
 
   /** Key-cap hint for a shortcut, shown inside the control it belongs to. */

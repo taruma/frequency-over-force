@@ -21,8 +21,10 @@ export interface HudPanelProps {
   /** Leading icon of the title bar, so every window reads the same way. */
   icon?: ReactNode;
   title: string;
-  /** Actions that belong to this window alone (the script's expand, the film's replay). */
+  /** Actions that belong to this window alone (the script's expand). */
   actions?: ReactNode;
+  /** Docked above the window's top-left corner, outside its clip, moving and hiding with it. */
+  above?: ReactNode;
   /** The chrome every window shares: its own settings and close. Omit for a window with none. */
   controls?: HudWindowControls;
   /** Committed once, on pointer release — never per pointer move. */
@@ -54,6 +56,9 @@ interface DragState {
   origin: HudRect;
   next: HudRect;
 }
+
+/** A slot above a window needs this much room, or it flips below instead of leaving the stage. */
+const ABOVE_CLEARANCE = 32;
 
 /** Where each corner handle sits and which way it points. */
 const RESIZE_HANDLE_CLASS: Record<HudResizeHandle, string> = {
@@ -90,6 +95,7 @@ export function HudPanel({
   icon,
   title,
   actions,
+  above,
   controls,
   onCommit,
   hidden = false,
@@ -165,7 +171,7 @@ export function HudPanel({
   };
 
   return (
-    <section
+    <div
       ref={panelRef}
       data-panel={panelId}
       style={{
@@ -176,13 +182,32 @@ export function HudPanel({
         opacity: hidden ? 0 : (controls?.opacity ?? 1),
       }}
       className={
-        '@container obs-hud-panel absolute left-0 top-0 flex flex-col overflow-hidden rounded-xl border border-border-main text-text-main ' +
+        'pointer-events-none absolute left-0 top-0 ' +
         UI_TOKENS.motion.fadeSlow +
-        ' ' +
-        (hidden ? 'pointer-events-none' : 'pointer-events-auto') +
         (className ? ' ' + className : '')
       }
     >
+      {above && (
+        // Outside the clipped window, so it is never cut off; it flips below when the
+        // window is parked against the top of the stage and there is no room above.
+        <div
+          data-panel-above="true"
+          className={
+            'absolute left-0 ' +
+            (rect.y >= ABOVE_CLEARANCE ? 'bottom-full mb-1' : 'top-full mt-1') +
+            (hidden ? ' pointer-events-none' : ' pointer-events-auto')
+          }
+        >
+          {above}
+        </div>
+      )}
+
+      <section
+        className={
+          '@container obs-hud-panel flex h-full w-full flex-col overflow-hidden rounded-xl border border-border-main text-text-main ' +
+          (hidden ? 'pointer-events-none' : 'pointer-events-auto')
+        }
+      >
       <header
         onPointerDown={begin('move')}
         onPointerMove={handleMove}
@@ -225,6 +250,7 @@ export function HudPanel({
             <span className={'absolute h-2 w-2 border-text-faint ' + RESIZE_HANDLE_GLYPH[handle]} />
           </div>
         ))}
-    </section>
+      </section>
+    </div>
   );
 }

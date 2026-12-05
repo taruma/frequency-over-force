@@ -148,6 +148,40 @@ describe('shared window chrome', () => {
   });
 });
 
+describe('window slot above', () => {
+  function renderWithSlot(hidden = false): string {
+    return renderToStaticMarkup(
+      <HudPanel
+        panelId="timeline"
+        rect={RECT}
+        bounds={BOUNDS}
+        minWidth={280}
+        minHeight={160}
+        title="With a slot"
+        above={<span data-view-row="true">views</span>}
+        hidden={hidden}
+        onCommit={() => {}}
+      >
+        <p>body</p>
+      </HudPanel>,
+    );
+  }
+
+  it('docks the slot above the window, outside its clip', () => {
+    const html = renderWithSlot();
+    expect(html).toContain('data-panel-above="true"');
+    expect(html).toContain('bottom-full');
+    expect(html).toContain('pointer-events-auto');
+  });
+
+  it('stops the slot taking input while the window is hidden', () => {
+    const html = renderWithSlot(true);
+    expect(html).toContain('data-panel-above="true"');
+    expect(html).toContain('pointer-events-none');
+    expect(html).toContain('opacity:0"');
+  });
+});
+
 describe('window resize handles', () => {
   it('gives a resizable window all four corner handles', () => {
     const html = renderToStaticMarkup(

@@ -4,13 +4,16 @@ import { UI_TOKENS } from './tokens';
 
 const CAMERA_MODES: ReadonlyArray<{
   mode: CameraViewMode;
+  /** One word, so the row stays short. */
   label: string;
+  /** The full name, for the tooltip. */
+  title: string;
   shortcut: string;
   Icon: typeof RouteIcon;
 }> = [
-  { mode: 'scripted', label: 'Scripted', shortcut: '1', Icon: RouteIcon },
-  { mode: 'free', label: 'Free Orbit', shortcut: '2', Icon: OrbitIcon },
-  { mode: 'stage-pov', label: 'Stage POV', shortcut: '3', Icon: CameraIcon },
+  { mode: 'scripted', label: 'Scripted', title: 'Scripted camera', shortcut: '2', Icon: RouteIcon },
+  { mode: 'free', label: 'Orbit', title: 'Free Orbit', shortcut: '3', Icon: OrbitIcon },
+  { mode: 'stage-pov', label: 'Stage', title: 'Stage POV', shortcut: '4', Icon: CameraIcon },
 ];
 
 export interface DioramaViewControlsProps {
@@ -21,13 +24,13 @@ export interface DioramaViewControlsProps {
 }
 
 /**
- * The diorama's own view controls, stacked in its bottom-right corner: the camera
- * view switch — three mutually exclusive modes with single-key shortcuts, so a
- * pressed-button group rather than a tablist, since there is no tab panel for
- * these buttons to own — and Reset view merged into the same stack.
+ * The view row: Reset view, then the camera view switch — three mutually exclusive
+ * modes with single-key shortcuts, so a pressed-button group rather than a tablist,
+ * since there is no tab panel for these buttons to own.
  *
- * The stack belongs to the stage, not the HUD: no panel setting hides it, and the
- * HUD windows float above it as they do above the rest of the diorama.
+ * It is one compact horizontal line of single words at the smallest type step, and it
+ * carries no position of its own: the play panel it belongs to docks it above its own
+ * top-left corner and hides it when that panel collapses.
  */
 export function DioramaViewControls({
   cameraMode,
@@ -35,42 +38,48 @@ export function DioramaViewControls({
   onResetView,
 }: DioramaViewControlsProps) {
   return (
-    <div className="absolute bottom-4 right-4 flex flex-col items-stretch gap-0.5 rounded-xl border border-border-control bg-surface-muted p-0.5 shadow-raised">
-      <div role="group" aria-label="Camera view" className="flex flex-col items-stretch gap-0.5">
-        {CAMERA_MODES.map(({ mode, label, shortcut, Icon }) => {
+    <div
+      data-view-controls="true"
+      className="flex items-center gap-0.5 rounded-xl border border-border-control bg-surface-muted p-0.5 shadow-raised"
+    >
+      <button
+        type="button"
+        onClick={onResetView}
+        title="Reset view — the front view in Free Orbit (1)"
+        className={UI_TOKENS.button.segmentedItemMini}
+      >
+        <ReplayIcon className="h-3 w-3 shrink-0 text-text-faint" />
+        <span>Reset</span>
+        <kbd className={UI_TOKENS.kbd}>1</kbd>
+      </button>
+
+      <span aria-hidden="true" className="mx-0.5 h-3.5 w-px bg-border-main" />
+
+      <div role="group" aria-label="Camera view" className="flex items-center gap-0.5">
+        {CAMERA_MODES.map(({ mode, label, title, shortcut, Icon }) => {
           const active = cameraMode === mode;
           return (
             <button
               key={mode}
               type="button"
               aria-pressed={active}
-              title={label + ' (' + shortcut + ')'}
+              title={title + ' (' + shortcut + ')'}
               onClick={() => onSetCameraMode(mode)}
               className={
-                active ? UI_TOKENS.button.segmentedItemActive : UI_TOKENS.button.segmentedItem
+                active
+                  ? UI_TOKENS.button.segmentedItemMiniActive
+                  : UI_TOKENS.button.segmentedItemMini
               }
             >
               <Icon
-                className={'h-3.5 w-3.5 shrink-0 ' + (active ? 'text-text-main' : 'text-text-faint')}
+                className={'h-3 w-3 shrink-0 ' + (active ? 'text-text-main' : 'text-text-faint')}
               />
               <span>{label}</span>
-              <kbd className={UI_TOKENS.kbd + ' ml-auto'}>{shortcut}</kbd>
+              <kbd className={UI_TOKENS.kbd}>{shortcut}</kbd>
             </button>
           );
         })}
       </div>
-
-      <span aria-hidden="true" className="mx-1 my-0.5 h-px bg-border-main" />
-
-      <button
-        type="button"
-        onClick={onResetView}
-        title="Reset to the front view in Free Orbit"
-        className={UI_TOKENS.button.segmentedItem}
-      >
-        <ReplayIcon className="h-3.5 w-3.5 shrink-0 text-text-faint" />
-        <span>Reset view</span>
-      </button>
     </div>
   );
 }

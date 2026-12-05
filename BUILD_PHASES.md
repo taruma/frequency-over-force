@@ -353,3 +353,38 @@ Execute this project phase-by-phase. **Do not start Phase $N+1$ until every auto
 - The compact panel keeps one small expand control: without it the panel could not be reopened.
 - `npm run compile` regenerates `src/design/tokens.generated.css`; `tests/design-tokens.test.ts` requires the committed CSS to stay byte-identical to a fresh emit.
 
+---
+
+## Phase 10: View Row on the Play Panel — Compact Horizontal Camera Controls
+
+**Goal:** Move the camera view controls out of the diorama's corner and onto the play panel as one compact horizontal row, drop the film window's own view toggle and replay, and renumber the camera hotkeys. UI-only: the master clock, the stage maths and the entity interaction contract are untouched.
+
+### Deliverables
+
+- **One compact view row** (`src/ui/DioramaViewControls.tsx`): **Reset** (`1`), **Scripted** (`2`), **Orbit** (`3`), **Stage** (`4`) — single-word labels at `text-mini`, small icons, the key shown inside each button, and a hairline between Reset and the three views. New `segmentedItemMini` / `segmentedItemMiniActive` button tokens. The component carries no position of its own; its host docks it.
+- **Docked above the play panel.** `TransportStrip` takes a `viewSlot` rendered above the panel's top-left corner inside the same wrapper, dropped when the panel collapses. `HudPanel` takes an `above` slot rendered outside the clipped window, so it moves, resizes and hides with the window (and flips below when the window is parked against the top of the stage); the Timeline window uses it in the Details view.
+- **Film window slimmed.** `FilmPanel` no longer takes `isStagePov`, `onCompare` or `onReplay`; its header holds only the shared settings and close controls.
+- **Hotkeys renumbered.** `1` resets the view (new `reset-view` action and `onResetView` handler), `2` / `3` / `4` pick Scripted / Free Orbit / Stage POV.
+
+### Phase 10 Gate Checks (Must Pass)
+
+- [x] **Build & Static Checks:** `tsc --noEmit` 0 errors, `oxlint src scripts tests` 0 errors, `vitest run` 40 files / 312 tests, `npm run build` clean.
+- [x] **View Row Contract (Vitest):** `tests/diorama-view-controls.test.tsx` — one horizontal row of four buttons, single-word labels at `text-mini`, keys `1`–`4` in order, exactly one pressed view, Reset available in every mode.
+- [x] **Hotkey Contract (Vitest):** `tests/keyboard-shortcuts.test.ts` — `1` resolves to `reset-view`, `2` / `3` / `4` to the three camera modes.
+- [x] **Docking Contract (Vitest):** `tests/transport-strip.test.tsx` — the view row renders above the panel and disappears when compacted; `tests/hud-window-controls.test.tsx` — the above slot sits outside the window and stops taking input while the window is hidden; `tests/film-host-wiring.test.ts` — the film header carries neither the camera toggle nor replay.
+- [x] **Existing Contracts Re-Run:** `tests/scale-adoption.test.ts`, `tests/motion-policy.test.ts`, `tests/hud-resize.test.ts`, `tests/default-reset-view.test.ts`, `tests/single-clock.test.ts` and `tests/zero-churn.test.ts` all green.
+- [x] **Runtime Behaviour (in-app browser, `?clock=procedural`, 1280×720):**
+  1. **Film & Diorama:** the row measures `338×28` at `x=360`, flush with the left edge of the `560px` play panel and `4px` above it; labels compute `10px`; compacting the panel removes the row and expanding restores it.
+  2. **Details:** the row sits above the Timeline window (`x=260`, `4px` above), follows a title-bar drag of `(+40,+25)` and a `ne` resize of `(0,−40)` exactly, and stops taking input when the window is hidden; `Reset HUD` restores both.
+  3. **Hotkeys:** `2` → Scripted, `3` → Orbit, `4` → Stage, `1` → Orbit at the fixed front view.
+  4. **Film window:** its header exposes only `Reference film settings` and `Hide Reference film`.
+  5. **Window chrome:** drag and corner resize still track the pointer after the panel wrapper change; the console carries no new warnings or errors.
+- [x] **Read-Only Sibling Check:** `git status --porcelain` reports zero modifications in `stageplay`, `Screenplay-Sync` and `ScriptFlow`.
+  - *Not verified:* YouTube playback (unchanged from earlier phases).
+
+**Phase 10 Implementation Notes**
+
+- `HudPanel` now renders an outer positioned wrapper that carries the transform, size and opacity, with the clipped window as its child; that is what lets the above slot escape the window's `overflow-hidden` while still moving and fading with it.
+- The row is deliberately not part of the HUD's panel settings: it belongs to the play panel, so it inherits that panel's visibility and opacity.
+- The row flips below its window when there is less than `32px` of room above, so a Timeline window parked at the top of the stage never loses its camera controls.
+
