@@ -9,6 +9,7 @@ import {
   CrosshairIcon,
 } from './icons';
 import { buildShotBreakdown } from './shotBreakdown';
+import { UI_TOKENS } from './tokens';
 
 export interface ShotBreakdownPillProps {
   score: StageScore;
@@ -43,16 +44,24 @@ export function ShotBreakdownPill({ score, frame, defaultExpanded = false }: Sho
     : shot.maneuverLabel;
 
   return (
-    <div className="pointer-events-none absolute left-1/2 top-3 z-40 flex w-[clamp(260px,30vw,440px)] -translate-x-1/2 justify-center">
+    <div className={
+        'pointer-events-none absolute left-1/2 top-3 z-40 flex ' +
+        UI_TOKENS.size.shotPill +
+        ' -translate-x-1/2 justify-center'
+      }>
       <button
         type="button"
         aria-expanded={expanded}
         onClick={() => setExpanded((prev) => !prev)}
         title={expanded ? 'Collapse shot details' : 'Expand shot details'}
-        className="obs-hud-panel pointer-events-auto flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-border-main px-3.5 py-2.5 text-left transition-colors hover:border-text-faint focus:outline-none focus-visible:ring-1 focus-visible:ring-text-faint"
+        className={
+          'obs-hud-panel pointer-events-auto flex w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-2xl border border-border-main px-3.5 py-2.5 text-left ' +
+          UI_TOKENS.motion.colors +
+          ' hover:border-border-control focus:outline-none focus-visible:ring-1 focus-visible:ring-[var(--focus-ring)]'
+        }
       >
         <span className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 rounded-md bg-btn-primary-bg px-1.5 py-0.5 font-mono text-[10px] font-bold text-btn-primary-text shadow-2xs">
+          <span className="shrink-0 rounded-md bg-btn-primary-bg px-1.5 py-0.5 font-mono text-mini font-bold text-btn-primary-text shadow-raised">
             {shot.shotTag}
           </span>
           <span className="min-w-0 flex-1 truncate text-xs">
@@ -68,7 +77,7 @@ export function ShotBreakdownPill({ score, frame, defaultExpanded = false }: Sho
 
         {expanded ? (
           <span className="flex flex-col gap-2 pt-0.5">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10.5px] text-text-muted">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-normal text-text-muted">
               <span className="flex items-center gap-1 font-semibold text-text-main">
                 <ApertureIcon className="h-3 w-3 text-[var(--phase-logic-text)]" />
                 {shot.lensLabel +
@@ -98,13 +107,13 @@ export function ShotBreakdownPill({ score, frame, defaultExpanded = false }: Sho
               )}
             </span>
 
-            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-border-subtle pt-1.5 font-mono text-[10px] text-text-muted">
+            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1 border-t border-border-subtle pt-1.5 font-mono text-mini text-text-muted">
               <span className="flex shrink-0 items-center gap-1.5">
                 <CrosshairIcon className="h-3 w-3 text-[var(--phase-logic-text)]" />
                 {shot.target.color && (
                   <span
                     aria-hidden="true"
-                    className="h-2 w-2 shrink-0 rounded-full shadow-2xs"
+                    className="h-2 w-2 shrink-0 rounded-full shadow-raised"
                     style={{ backgroundColor: shot.target.color }}
                   />
                 )}
@@ -134,13 +143,13 @@ export function ShotBreakdownPill({ score, frame, defaultExpanded = false }: Sho
             </span>
 
             {shot.description && (
-              <span className="block border-t border-border-subtle pt-1.5 font-sans text-[11px] italic leading-relaxed text-text-muted">
+              <span className="block border-t border-border-subtle pt-1.5 font-sans text-normal italic leading-relaxed text-text-muted">
                 {shot.description}
               </span>
             )}
           </span>
         ) : (
-          <span className="flex min-w-0 items-center gap-1.5 truncate font-mono text-[10px] text-text-muted">
+          <span className="flex min-w-0 items-center gap-1.5 truncate font-mono text-mini text-text-muted">
             <span className="shrink-0 font-semibold text-text-main">{shot.lensLabel}</span>
             {shot.apertureLabel && (
               <>

@@ -145,7 +145,9 @@ export function HudPanel({
         opacity: hidden ? 0 : (controls?.opacity ?? 1),
       }}
       className={
-        '@container obs-hud-panel absolute left-0 top-0 flex flex-col overflow-hidden rounded-xl border border-border-main text-text-main transition-opacity duration-300 ' +
+        '@container obs-hud-panel absolute left-0 top-0 flex flex-col overflow-hidden rounded-xl border border-border-main text-text-main ' +
+        UI_TOKENS.motion.fadeSlow +
+        ' ' +
         (hidden ? 'pointer-events-none' : 'pointer-events-auto') +
         (className ? ' ' + className : '')
       }

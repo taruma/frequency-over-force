@@ -80,7 +80,7 @@ export function DesktopOnlyGate({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-dvh items-center justify-center bg-app px-6 py-10 text-text-main">
-      <div className={UI_TOKENS.layout.card + ' w-full max-w-md px-6 py-7 text-center shadow-xs'}>
+      <div className={UI_TOKENS.layout.card + ' w-full max-w-md px-6 py-7 text-center shadow-raised'}>
         <span
           aria-hidden="true"
           className="mx-auto mb-4 inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border-main bg-surface-subtle font-mono text-xs font-bold tracking-tight"
@@ -96,7 +96,7 @@ export function DesktopOnlyGate({ children }: { children: ReactNode }) {
         </p>
 
         <div className="mt-5 rounded-xl border border-border-main bg-surface-subtle px-3 py-2">
-          <span className="block break-all font-mono text-[11px] text-text-body">
+          <span className="block break-all font-mono text-normal text-text-body">
             {DESKTOP_LINK}
           </span>
         </div>
@@ -109,7 +109,7 @@ export function DesktopOnlyGate({ children }: { children: ReactNode }) {
           {copied ? 'Copied' : 'Copy link'}
         </button>
 
-        <p className="mt-4 text-[11px] text-text-faint">
+        <p className="mt-4 text-normal text-text-faint">
           Placeholder link — replace it with the deployed URL.
         </p>
       </div>

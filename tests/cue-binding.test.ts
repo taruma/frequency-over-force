@@ -91,6 +91,25 @@ describe('cue binding integrity (Phase 1 gate)', () => {
     expect(new Set(wide.map((cue) => cue.partId)).size).toBe(2);
   });
 
+  it('resolves the 12 ambiguous cues to the correct occurrence', () => {
+    const occurrences = (needle: string): number => {
+      let count = 0;
+      let from = 0;
+      for (;;) {
+        const at = cueFile.scriptText.indexOf(needle, from);
+        if (at === -1) return count;
+        count += 1;
+        from = at + needle.length;
+      }
+    };
+    const ambiguous = dataset.cues.filter((cue) => occurrences(cue.selectedText) > 1);
+    expect(ambiguous).toHaveLength(12);
+    expect(new Set(ambiguous.map((cue) => `${cue.legacyStartIndex}:${cue.legacyEndIndex}`)).size).toBe(12);
+    for (const cue of ambiguous) {
+      expect(cueFile.scriptText.slice(cue.legacyStartIndex, cue.legacyEndIndex)).toBe(cue.selectedText);
+    }
+  });
+
   it('keeps the legacy offsets self-consistent', () => {
     for (const cue of dataset.cues) {
       expect(cueFile.scriptText.slice(cue.legacyStartIndex, cue.legacyEndIndex)).toBe(

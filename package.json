@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "compile": "tsx scripts/compile-fof.ts",
+    "compile": "tsx scripts/compile-fof.ts && tsx scripts/emit-design-tokens.ts",
     "typecheck": "tsc --noEmit",
     "typecheck:build": "tsc -b",
     "lint": "oxlint src scripts tests",

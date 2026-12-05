@@ -29,10 +29,10 @@ function PartSection({
   return (
     <section className="space-y-1.5 px-3 pb-3">
       <header className="sticky top-0 z-10 -mx-3 mb-1 flex items-baseline gap-2 border-b border-border-subtle bg-surface/95 px-3 py-2 backdrop-blur-sm">
-        <span className="font-serif text-[13px] font-bold tracking-tight text-text-main">
+        <span className="font-serif text-heading font-bold tracking-tight text-text-main">
           {part.partId === 'P1' ? 'Part I' : 'Part II'}
         </span>
-        <span className="truncate text-[11px] text-text-muted">{part.title}</span>
+        <span className="truncate text-normal text-text-muted">{part.title}</span>
       </header>
 
       {part.macroBlocks.map((block) => (
@@ -63,6 +63,8 @@ export interface ScriptReaderProps {
   onSelectSubState: (subStateId: string) => void;
   /** The HUD panel supplies its own title bar, so the reader can render headerless. */
   showHeader?: boolean;
+  /** True when motion is reduced: auto-follow then jumps instead of gliding. */
+  reducedMotion: boolean;
 }
 
 export function ScriptReader({
@@ -72,6 +74,7 @@ export function ScriptReader({
   highlightSubStateIds,
   onSelectSubState,
   showHeader = true,
+  reducedMotion,
 }: ScriptReaderProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const elementRefs = useRef(new Map<string, HTMLElement>());
@@ -101,8 +104,8 @@ export function ScriptReader({
     };
     container.addEventListener('scrollend', clear, { once: true });
     window.setTimeout(clear, 1500);
-    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [firstActiveId]);
+    target.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'auto' : 'smooth' });
+  }, [firstActiveId, reducedMotion]);
 
   // Follow the active Sub-State, but yield to the user after a manual scroll.
   useEffect(() => {
@@ -147,7 +150,7 @@ export function ScriptReader({
                 setYielding(false);
                 scrollToActive();
               }}
-              className={UI_TOKENS.button.miniPill}
+              className={UI_TOKENS.button.miniPill + ' ' + UI_TOKENS.motion.enterFade}
             >
               Jump to active
             </button>

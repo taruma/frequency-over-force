@@ -44,7 +44,7 @@ export function ScriptNowPanel({
   if (activeMacros.length === 0) {
     return (
       <div className="flex h-full items-center justify-center px-4 text-center">
-        <p className="text-[11.5px] leading-relaxed text-text-faint">
+        <p className="text-xs leading-relaxed text-text-faint">
           No Sub-State is firing — fade &amp; title card (SPEC.md §5.2).
         </p>
       </div>
@@ -56,8 +56,8 @@ export function ScriptNowPanel({
       {activeMacros.map(({ part, macro }) => (
         <div key={macro.id} className="space-y-1">
           <div className="flex items-center gap-1.5">
-            <span className="font-mono text-[10px] font-medium text-text-faint">{macro.id}</span>
-            <span className="truncate text-[10px] text-text-faint">
+            <span className="font-mono text-mini font-medium text-text-faint">{macro.id}</span>
+            <span className="truncate text-mini text-text-faint">
               {part.partId === 'P1' ? 'Part I' : 'Part II'}
             </span>
           </div>

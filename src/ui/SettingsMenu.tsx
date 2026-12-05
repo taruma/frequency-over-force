@@ -1,3 +1,4 @@
+import { MOTION_PREFERENCES, MOTION_PREFERENCE_LABELS, type MotionPreference } from '../design';
 import {
   FIGURE_LOOKS,
   FIGURE_LOOK_LABELS,
@@ -34,6 +35,9 @@ export interface SettingsMenuProps {
   onSetFigureLook: (look: FigureLook) => void;
   /** Restores panel positions, panel choice and opacity together. */
   onResetHud: () => void;
+  /** Motion choice: follow the OS, or pin full or reduced motion. */
+  motionPreference: MotionPreference;
+  onSetMotionPreference: (preference: MotionPreference) => void;
   /** Read-only telemetry, kept out of the bar: the clock and what is firing right now. */
   status: { clock: string; activity: string };
 }
@@ -52,7 +56,11 @@ function SwitchRow({ label, hint, checked, onChange }: SwitchRowProps) {
       role="switch"
       aria-checked={checked}
       onClick={onChange}
-      className="flex w-full cursor-pointer items-center gap-2 rounded-lg px-1 py-1.5 text-left text-xs text-text-body transition-colors hover:bg-surface-subtle"
+      className={
+        'flex w-full cursor-pointer items-center gap-2 rounded-lg px-1 py-1.5 text-left text-xs text-text-body ' +
+        UI_TOKENS.motion.colors +
+        ' hover:bg-surface-subtle'
+      }
     >
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {hint && <kbd className={UI_TOKENS.kbd}>{hint}</kbd>}
@@ -102,7 +110,8 @@ function ChoiceRow<T extends string>({ label, value, options, labels, onChange }
 /**
  * The header's single settings button. Everything that used to sit in the bar as
  * its own control — panel choice, HUD opacity, the stage and figure looks, the
- * layout reset — lives in one popover, grouped by what it changes.
+ * motion preference, the layout reset — lives in one popover, grouped by what it
+ * changes.
  *
  * Hiding a panel only stops it painting and taking input: the panel and its
  * children stay mounted, so the YouTube host is never torn down.
@@ -120,6 +129,8 @@ export function SettingsMenu({
   figureLook,
   onSetFigureLook,
   onResetHud,
+  motionPreference,
+  onSetMotionPreference,
   status,
 }: SettingsMenuProps) {
   const popover = usePopover();
@@ -156,7 +167,11 @@ export function SettingsMenu({
                     // This button is about to disappear; keep focus on a control that stays.
                     rootRef.current?.querySelector<HTMLButtonElement>('[role="switch"]')?.focus();
                   }}
-                  className="cursor-pointer px-1 text-[10px] font-semibold text-text-muted transition-colors hover:text-text-main"
+                  className={
+                    'cursor-pointer px-1 text-mini font-semibold text-text-muted ' +
+                    UI_TOKENS.motion.colors +
+                    ' hover:text-text-main'
+                  }
                 >
                   Show all
                 </button>
@@ -224,8 +239,29 @@ export function SettingsMenu({
             />
           </section>
 
+          <section className={UI_TOKENS.layout.popoverSection + ' border-t border-border-subtle'}>
+            <h2 className={UI_TOKENS.layout.popoverLabel}>Motion</h2>
+            <div role="group" aria-label="Motion" className={UI_TOKENS.button.segmentedGroup + ' w-full'}>
+              {MOTION_PREFERENCES.map((option) => (
+                <button
+                  key={option}
+                  type="button"
+                  aria-pressed={motionPreference === option}
+                  onClick={() => onSetMotionPreference(option)}
+                  className={
+                    (motionPreference === option
+                      ? UI_TOKENS.button.segmentedItemActive
+                      : UI_TOKENS.button.segmentedItem) + ' flex-1 justify-center'
+                  }
+                >
+                  {MOTION_PREFERENCE_LABELS[option]}
+                </button>
+              ))}
+            </div>
+          </section>
+
           <div className="mt-1 flex items-center gap-2 border-t border-border-subtle px-2.5 pb-1 pt-2">
-            <div className="min-w-0 flex-1 font-mono text-[10px] leading-tight text-text-faint">
+            <div className="min-w-0 flex-1 font-mono text-mini leading-tight text-text-faint">
               <div className="truncate">{status.clock}</div>
               <div className="truncate">{status.activity}</div>
             </div>

@@ -58,6 +58,7 @@ import {
   type HudVisibility,
 } from '../ui/hudLayout';
 import { InspectorIcon, ScriptIcon, TimelineIcon } from '../ui/icons';
+import { motionDataAttribute, useMotionPreference } from '../ui/motionPreference';
 import { ScriptNowPanel } from '../ui/ScriptNowPanel';
 import { ScriptReader } from '../ui/ScriptReader';
 import { ShotBreakdownPill } from '../ui/ShotBreakdownPill';
@@ -154,6 +155,8 @@ export function ObservatoryApp() {
     saveFigureLook(look);
   }, []);
   const { hudAwake } = useHudAutoHide(clock.isPlaying);
+  // Motion: the OS setting unless the user pinned a choice in Settings.
+  const motion = useMotionPreference();
 
   const togglePanel = useCallback((id: HudPanelId) => {
     setVisibility((prev) => {
@@ -408,7 +411,10 @@ export function ObservatoryApp() {
       : null;
 
   return (
-    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-app text-text-main">
+    <div
+      data-motion={motionDataAttribute(motion.reduced)}
+      className="flex h-dvh min-h-0 flex-col overflow-hidden bg-app text-text-main"
+    >
       <AppHeader
         view={view}
         onSelectView={selectView}
@@ -426,6 +432,8 @@ export function ObservatoryApp() {
           figureLook,
           onSetFigureLook: chooseFigureLook,
           onResetHud: handleResetLayout,
+          motionPreference: motion.preference,
+          onSetMotionPreference: motion.setPreference,
           status: statusLine,
         }}
       />
@@ -476,7 +484,7 @@ export function ObservatoryApp() {
 
         {layout && bounds && scriptRect && (
           <div
-            className="pointer-events-none absolute inset-0 transition-opacity duration-200"
+            className={'pointer-events-none absolute inset-0 ' + UI_TOKENS.motion.fade}
             style={{ opacity: hudOpacity }}
           >
             <HudPanel
@@ -502,24 +510,31 @@ export function ObservatoryApp() {
                 </button>
               }
             >
-              {scriptExpanded ? (
-                <ScriptReader
-                  dataset={dataset}
-                  activeCueIds={activeCueIds}
-                  activeSubStateIds={activeSubStateIds}
-                  highlightSubStateIds={highlightSubStateIds}
-                  onSelectSubState={handleSelectSubState}
-                  showHeader={false}
-                />
-              ) : (
-                <ScriptNowPanel
-                  dataset={dataset}
-                  activeCueIds={activeCueIds}
-                  activeSubStateIds={activeSubStateIds}
-                  highlightSubStateIds={highlightSubStateIds}
-                  onSelectSubState={handleSelectSubState}
-                />
-              )}
+              {/* Full script and Compact cross-fade their body; the window rectangle stays instant. */}
+              <div
+                key={scriptExpanded ? 'full' : 'compact'}
+                className={'h-full min-h-0 ' + UI_TOKENS.motion.enterFade}
+              >
+                {scriptExpanded ? (
+                  <ScriptReader
+                    dataset={dataset}
+                    activeCueIds={activeCueIds}
+                    activeSubStateIds={activeSubStateIds}
+                    highlightSubStateIds={highlightSubStateIds}
+                    onSelectSubState={handleSelectSubState}
+                    showHeader={false}
+                    reducedMotion={motion.reduced}
+                  />
+                ) : (
+                  <ScriptNowPanel
+                    dataset={dataset}
+                    activeCueIds={activeCueIds}
+                    activeSubStateIds={activeSubStateIds}
+                    highlightSubStateIds={highlightSubStateIds}
+                    onSelectSubState={handleSelectSubState}
+                  />
+                )}
+              </div>
             </HudPanel>
 
             <HudPanel

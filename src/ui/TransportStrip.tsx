@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent 
 import { usePlayheadLoop } from '../hooks/usePlayheadLoop';
 import type { MediaClockDriver } from '../media/mediaTypes';
 import { TransportBar } from './TransportBar';
+import { UI_TOKENS } from './tokens';
 
 export interface TransportStripProps {
   driverRef: React.RefObject<MediaClockDriver | null>;
@@ -85,7 +86,11 @@ export function TransportStrip({
   };
 
   return (
-    <div className="pointer-events-none absolute bottom-4 left-1/2 flex w-[min(560px,calc(100%-2rem))] -translate-x-1/2 justify-center">
+    <div className={
+      'pointer-events-none absolute bottom-4 left-1/2 flex ' +
+      UI_TOKENS.size.transportStrip +
+      ' -translate-x-1/2 justify-center'
+    }>
       <div
         data-transport-strip="true"
         className="obs-hud-panel pointer-events-auto flex w-full flex-col gap-1 rounded-xl border border-border-main px-3 py-2"

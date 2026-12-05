@@ -4,9 +4,14 @@
  * Frequency Over Force ships a single fixed light theme (ScriptFlow Warm Stone), so the
  * canvas, fog and metric grid palette resolve to the 'light' branch with zero extra
  * WebGL draw calls or shader passes.
+ *
+ * The light branch reads `src/design/palette.ts`, so the 2D surfaces and the 3D backdrop
+ * move together when the palette is refreshed. The 'warm' and 'dark' branches stay as
+ * explicit literals from the reference implementation; this project never selects them.
  */
 
 import type { AppThemeCategory } from '../core/stage/types';
+import { DIORAMA_COLORS, DIORAMA_OPACITIES } from '../design';
 
 export interface DioramaThemeColors {
   /** Backdrop behind the transparent canvas: the diorama's own, dimmed tone. */
@@ -69,22 +74,21 @@ export function getDioramaThemeColors(
     };
   }
 
-  // Light (Warm Stone baseline default). The backdrop is a step dimmer than the app
-  // background (#f5f5f4): enough for the HUD windows to read as cards on a canvas, far from dark.
+  // Light (Warm Stone baseline default): every tone comes from the shared palette, so the
+  // stage can never drift from the surfaces drawn over it.
   return {
-    bg: '#e9e7e5',
-    fog: '#e9e7e5',
-    dot: 'rgba(28, 25, 23, 0.13)',
-    // A touch darker than on the old white floor, so the minor grid survives the dimmed backdrop.
-    gridCell: '#d8d5d1',
-    gridSection: '#cbc6c1',
-    borderLine: '#78716c',
-    axisLine: '#a8a29e',
-    ringColor: '#78716c',
-    floorColor: '#ffffff',
-    // A soft pool under the stage, not a sheet: the dot grid stays visible through and around it.
-    floorOpacity: 0.55,
-    borderOpacity: 0.65,
-    selectionRing: '#d97706',
+    bg: DIORAMA_COLORS.bg,
+    // Fog must match the backdrop, or geometry fades into the wrong tone.
+    fog: DIORAMA_COLORS.bg,
+    dot: DIORAMA_COLORS.dot,
+    gridCell: DIORAMA_COLORS.gridCell,
+    gridSection: DIORAMA_COLORS.gridSection,
+    borderLine: DIORAMA_COLORS.borderLine,
+    axisLine: DIORAMA_COLORS.axisLine,
+    ringColor: DIORAMA_COLORS.ringColor,
+    floorColor: DIORAMA_COLORS.floorColor,
+    floorOpacity: DIORAMA_OPACITIES.floor,
+    borderOpacity: DIORAMA_OPACITIES.border,
+    selectionRing: DIORAMA_COLORS.selectionRing,
   };
 }

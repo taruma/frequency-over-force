@@ -26,6 +26,8 @@ import type {
 } from '../core/stage/types';
 import { FRONT_VIEW_POSE } from '../core/stage/constants';
 import { sphericalToCartesian } from '../core/stage/sphericalMath';
+import { SEMANTIC_COLORS } from '../design';
+import { UI_TOKENS } from '../ui/tokens';
 import { BlueprintStageScene } from './BlueprintStageScene';
 import { ObserverCameraRig } from './ObserverCameraRig';
 import { StageCameraRig } from './StageCameraRig';
@@ -72,8 +74,8 @@ export interface DioramaCanvasProps {
  * light blueprint floor and on the dark deck alike (and the reverse in the dim hall).
  */
 const HOVER_RING_COLOR: Record<StageLook, { core: string; halo: string }> = {
-  blueprint: { core: '#1c1917', halo: '#ffffff' },
-  textured: { core: '#ffffff', halo: '#1c1917' },
+  blueprint: { core: SEMANTIC_COLORS['--text-main'], halo: SEMANTIC_COLORS['--surface'] },
+  textured: { core: SEMANTIC_COLORS['--surface'], halo: SEMANTIC_COLORS['--text-main'] },
 };
 
 /** Gap between the pointer and the hover tooltip, and the smallest gap to the stage edge. */
@@ -406,21 +408,19 @@ export const DioramaCanvas: React.FC<DioramaCanvasProps> = ({
         />
       </Canvas>
 
-      {/* Hover tooltip: its text and position are written imperatively from the hover channel. */}
-      <div
-        ref={tooltipRef}
-        hidden
-        aria-hidden="true"
-        className="pointer-events-none absolute left-0 top-0 z-10 max-w-[260px] rounded-lg border border-border-main bg-surface/95 px-2 py-1 shadow-md"
-      >
-        <span
-          ref={tooltipLabelRef}
-          className="block text-[11px] font-semibold leading-tight text-text-main"
-        />
-        <span
-          ref={tooltipHintRef}
-          className="mt-0.5 block text-[10px] leading-tight text-text-faint"
-        />
+      {/* Hover tooltip: its text and position are written imperatively from the hover channel.
+          The anchor carries that imperative translate3d; the body below it owns the entrance. */}
+      <div ref={tooltipRef} hidden aria-hidden="true" className={UI_TOKENS.layout.stageTooltipAnchor}>
+        <div className={UI_TOKENS.layout.stageTooltip}>
+          <span
+            ref={tooltipLabelRef}
+            className="block text-normal font-semibold leading-tight text-text-main"
+          />
+          <span
+            ref={tooltipHintRef}
+            className="mt-0.5 block text-mini leading-tight text-text-faint"
+          />
+        </div>
       </div>
     </div>
   );

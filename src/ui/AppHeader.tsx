@@ -55,7 +55,7 @@ export function AppHeader({ view, onSelectView, playerError, settings }: AppHead
           Frequency Over Force
         </span>
         <span aria-hidden="true" className="h-3.5 w-px shrink-0 bg-border-main" />
-        <span className="shrink-0 text-[11px] text-text-muted">by {AUTHOR}</span>
+        <span className="shrink-0 text-normal text-text-muted">by {AUTHOR}</span>
         <div className="flex shrink-0 items-center gap-0.5">
           {PROFILE_LINKS.map(({ id, label, href, Icon }) => (
             <a
@@ -65,7 +65,13 @@ export function AppHeader({ view, onSelectView, playerError, settings }: AppHead
               rel="noopener noreferrer"
               title={label}
               aria-label={label}
-              className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-subtle hover:text-text-main"
+              className={
+                'inline-flex ' +
+                UI_TOKENS.size.controlMini +
+                ' items-center justify-center rounded-md text-text-muted ' +
+                UI_TOKENS.motion.colors +
+                ' hover:bg-surface-subtle hover:text-text-main'
+              }
             >
               <Icon className="h-3.5 w-3.5" />
             </a>
@@ -74,7 +80,11 @@ export function AppHeader({ view, onSelectView, playerError, settings }: AppHead
         {playerError && (
           <span
             role="status"
-            className={UI_TOKENS.chip.mono + ' shrink-0 border-danger-border bg-danger-bg text-danger'}
+            className={
+              UI_TOKENS.chip.mono +
+              ' shrink-0 border-danger-border bg-danger-bg text-danger ' +
+              UI_TOKENS.motion.enterFade
+            }
           >
             player error {playerError.code}
           </span>

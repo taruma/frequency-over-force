@@ -1,2 +1,5 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Generated design tokens are emitted with LF; never renormalise them.
+src/design/tokens.generated.css text eol=lf

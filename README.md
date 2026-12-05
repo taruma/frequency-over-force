@@ -121,6 +121,9 @@ The **Settings** popover is the single place for everything that is not a camera
   painted by the page behind the transparent canvas, so the HUD windows read as cards on a canvas.
   The blueprint floor is a soft pool that dissolves into it. No image files are shipped: every
   surface is painted at runtime from fixed seeds.
+- **Motion** — **System** (follow the OS `prefers-reduced-motion` setting), **Full** or
+  **Reduced**. `Reduced` makes every transition and animation instant and drops the popover and
+  tooltip enter animations; the choice is remembered across reloads.
 - **Footer** — the clock status (`youtube · playing`, active cue and Sub-State counts) and
   `Reset HUD`.
 
@@ -169,9 +172,11 @@ src/
     crosslink/          entity <-> cue <-> Sub-State <-> shot lookups + telemetry
   media/                MediaClockDriver: YouTube + procedural drivers, pure clock math
   hooks/                useMediaClock, useStageFrameLoop, usePlayheadLoop, useKeyboardShortcuts
+  design/               pure design layer: palette, scales and motion tokens; emits
+                        src/design/tokens.generated.css (no React, three or browser globals)
   stage/                React Three Fiber diorama (trimmed port)
   ui/                   HUD panels (script now-line + reader, inspector, timeline, film window),
-                        draggable panel primitive, layout store, desktop gate, design tokens
+                        draggable panel primitive, layout store, desktop gate, token classes
   generated/            fofDataset.json — emitted by `npm run compile`
 data/source/            the three vendored source assets
 ```
@@ -215,7 +220,7 @@ The three reference repos were inspected **read-only** (`git status` clean in al
 
 ## Phase gates
 
-All five phases in [`BUILD_PHASES.md`](BUILD_PHASES.md) are complete and ticked with measured
+All seven phases in [`BUILD_PHASES.md`](BUILD_PHASES.md) are complete and ticked with measured
 results: `tsc` 0 errors, `oxlint` 0 errors, `vitest` all green, `vite build` clean.
 
 ## Known limitations
@@ -227,8 +232,18 @@ results: `tsc` 0 errors, `oxlint` 0 errors, `vitest` all green, `vite build` cle
   accepts a play command, buffers and then drops back to unstarted without an error code (what the
   in-app browser does), the HUD still reads `paused` and shows nothing.
 - The stage layer is deliberately trimmed: no entity labels, trails, DoF bokeh, camera presets or
-  rig mount/tether. All entities are always visible and the theme is fixed light (ScriptFlow
-  Warm Stone).
+  rig mount/tether. All entities are always visible.
+- **One theme only.** The palette is a single refreshed light theme (ScriptFlow Warm Stone); the
+  `warm` and `dark` diorama branches exist in `src/stage/dioramaTheme.ts` but are never selected,
+  and there is no theme switcher.
+- **Structural hairlines sit below the 3:1 non-text bar on purpose.** `--border-main`,
+  `--border-subtle` and `--tok-rail` divide surfaces and never identify a control, a state or a
+  badge; only the identifying borders are held to 3:1 by `tests/contrast.test.ts`.
+- **The inactive source-match highlight is a dotted underline, not a box.** `.auteur-source-match`
+  is declared in `src/index.css` but no element carries it; an inactive match paints
+  `text-decoration` with `--source-match-border` instead.
+- **Control heights were left alone by the visual refresh.** The 7C pass retuned colour, type,
+  radius and elevation; the 22px mini and 30px pill control heights are unchanged.
 - Desktop only: there is no mobile or tablet layout, only a notice with a placeholder link.
 - The SceneFlow lead/lag decision (`SPEC.md` §5.3 item 4) is still open: the dataset stores raw
   `startTime`/`endTime` **plus** the verbatim `settings` block, and nothing applies offsets yet.

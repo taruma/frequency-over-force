@@ -20,6 +20,8 @@ const SETTINGS: SettingsMenuProps = {
   figureLook: 'blueprint',
   onSetFigureLook: () => {},
   onResetHud: () => {},
+  motionPreference: 'system',
+  onSetMotionPreference: () => {},
   status: { clock: 'youtube · paused', activity: '4 cues · 3 sub-states' },
 };
 

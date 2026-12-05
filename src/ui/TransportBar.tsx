@@ -84,7 +84,7 @@ export function TransportBar({
         <span className="text-sm font-semibold text-text-main">
           {formatTimecode(timestampSec)}
         </span>
-        <span className="text-[11px] text-text-faint">/ {formatTimecode(durationSec)}</span>
+        <span className="text-normal text-text-faint">/ {formatTimecode(durationSec)}</span>
       </div>
     </div>
   );

@@ -35,7 +35,7 @@ export function DioramaViewControls({
   onResetView,
 }: DioramaViewControlsProps) {
   return (
-    <div className="absolute bottom-4 right-4 flex flex-col items-stretch gap-0.5 rounded-xl border border-border-main bg-surface-muted p-0.5 shadow-2xs">
+    <div className="absolute bottom-4 right-4 flex flex-col items-stretch gap-0.5 rounded-xl border border-border-control bg-surface-muted p-0.5 shadow-raised">
       <div role="group" aria-label="Camera view" className="flex flex-col items-stretch gap-0.5">
         {CAMERA_MODES.map(({ mode, label, shortcut, Icon }) => {
           const active = cameraMode === mode;

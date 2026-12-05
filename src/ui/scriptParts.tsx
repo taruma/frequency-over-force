@@ -47,7 +47,11 @@ export function CollapsibleBlock({ block }: { block: ScriptMacroBlock }) {
         type="button"
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
-        className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left transition-colors hover:bg-surface-subtle"
+        className={
+          'flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left ' +
+          UI_TOKENS.motion.colors +
+          ' hover:bg-surface-subtle'
+        }
       >
         <span className="shrink-0 text-text-faint">
           {open ? (
@@ -57,7 +61,7 @@ export function CollapsibleBlock({ block }: { block: ScriptMacroBlock }) {
           )}
         </span>
         <span className={UI_TOKENS.chip.phaseBadge + ' ' + phaseClass}>[{block.name}]</span>
-        {caption && <span className="truncate text-[11.5px] text-text-faint">{caption}</span>}
+        {caption && <span className="truncate text-xs text-text-faint">{caption}</span>}
       </button>
       {open && (
         <div className="border-t border-border-subtle px-3 py-2">
@@ -91,7 +95,9 @@ export function SubStateRow({
 }: SubStateRowProps) {
   const shortId = subState.id.split('.').slice(1).join('.');
   const rowClass =
-    'group/step relative flex cursor-pointer items-start gap-1.5 rounded px-1.5 py-1 transition-colors ' +
+    'group/step relative flex cursor-pointer items-start gap-1.5 rounded px-1.5 py-1 ' +
+    UI_TOKENS.motion.colors +
+    ' ' +
     (isActive ? 'obs-substate-active' : 'hover:bg-surface-subtle') +
     (isHighlighted ? ' ring-1 ring-[var(--tok-continuity)]' : '');
 
@@ -113,14 +119,14 @@ export function SubStateRow({
       {!isLead && (
         <span
           aria-hidden="true"
-          className="auteur-tok-arrow mt-[1px] shrink-0 select-none text-[11px] font-bold opacity-85"
+          className="auteur-tok-arrow mt-arrow-nudge shrink-0 select-none text-normal font-bold opacity-85"
         >
           ↳
         </span>
       )}
       <span
         aria-hidden="true"
-        className="mt-[3px] shrink-0 select-none font-mono text-[10px] font-medium tabular-nums leading-[1.35] text-text-faint group-hover/step:text-text-muted"
+        className="mt-id-gutter shrink-0 select-none font-mono text-mini font-medium tabular-nums leading-[1.35] text-text-faint group-hover/step:text-text-muted"
       >
         {shortId}
       </span>
@@ -134,7 +140,7 @@ export function SubStateRow({
           <span
             className={
               tagTokenClass(subState.tag) +
-              ' mr-1.5 inline-flex items-center rounded px-1 align-baseline font-mono text-[10px] font-semibold leading-[1.4]'
+              ' mr-1.5 inline-flex items-center rounded px-1 align-baseline font-mono text-mini font-semibold leading-[1.4]'
             }
           >
             [{subState.tag}]
@@ -202,7 +208,9 @@ export function MacroStateCard({
       <span
         aria-hidden="true"
         className={
-          'mt-1.5 inline-flex justify-center rounded px-1 py-0.5 font-mono text-[10.5px] font-medium tabular-nums transition-colors ' +
+          'mt-1.5 inline-flex justify-center rounded px-1 py-0.5 font-mono text-normal font-medium tabular-nums ' +
+          UI_TOKENS.motion.colors +
+          ' ' +
           (isMacroActive
             ? 'bg-[var(--source-match-bg)] text-text-main'
             : 'bg-app text-text-faint group-hover/beat:text-text-muted')
@@ -213,10 +221,12 @@ export function MacroStateCard({
 
       <div
         className={
-          'min-w-0 rounded-lg border px-1.5 py-1 transition-colors ' +
+          'min-w-0 rounded-lg border px-1.5 py-1 ' +
+          UI_TOKENS.motion.colors +
+          ' ' +
           (isMacroActive
-            ? 'border-[var(--source-match-active-border)] bg-surface shadow-2xs'
-            : 'border-border-main bg-surface hover:border-text-faint/50')
+            ? 'border-[var(--source-match-active-border)] bg-surface shadow-raised'
+            : 'border-border-control bg-surface hover:border-text-main')
         }
       >
         {lead && renderRow(lead, true)}

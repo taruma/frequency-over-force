@@ -105,13 +105,13 @@ export function CueTimeline({
 
       <div className="flex min-h-0 flex-1">
         <div className="w-24 shrink-0 border-r border-border-subtle">
-          <div className="flex h-6 items-center border-b border-border-subtle px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-faint">
+          <div className="flex h-6 items-center border-b border-border-subtle px-2.5 text-mini font-semibold uppercase tracking-lane text-text-faint">
             Shots
           </div>
           {TRACKS.map((track) => (
             <div
               key={track.type}
-              className="flex h-6 items-center gap-1.5 border-b border-border-subtle px-2.5 text-[10.5px] text-text-muted"
+              className="flex h-6 items-center gap-1.5 border-b border-border-subtle px-2.5 text-normal text-text-muted"
             >
               <span
                 aria-hidden="true"
@@ -140,7 +140,7 @@ export function CueTimeline({
                   left: (shot.startSec / duration) * 100 + '%',
                   width: ((shot.endSec - shot.startSec) / duration) * 100 + '%',
                 }}
-                className="obs-shot-band absolute inset-y-1 overflow-hidden rounded-sm border border-border-main bg-surface-muted px-1 font-mono text-[9px] leading-4 text-text-muted"
+                className="obs-shot-band absolute inset-y-1 overflow-hidden rounded-sm border border-border-control bg-surface-muted px-1 font-mono text-micro leading-4 text-text-muted"
               >
                 {shot.id.replace('shot-', '')}
               </div>
@@ -165,7 +165,13 @@ export function CueTimeline({
                     width:
                       Math.max(0.35, ((cue.endTime - cue.startTime) / duration) * 100) + '%',
                   }}
-                  className={'obs-cue-bar obs-cue-' + cue.type + ' absolute inset-y-1.5 min-w-[2px] rounded-sm'}
+                  className={
+                    'obs-cue-bar obs-cue-' +
+                    cue.type +
+                    ' absolute inset-y-1.5 ' +
+                    UI_TOKENS.size.cueBarMin +
+                    ' rounded-sm'
+                  }
                 />
               ))}
             </div>
@@ -176,7 +182,7 @@ export function CueTimeline({
               <div
                 key={t}
                 style={{ left: (t / duration) * 100 + '%' }}
-                className="absolute top-0 -translate-x-1/2 font-mono text-[9px] tabular-nums text-text-faint"
+                className="absolute top-0 -translate-x-1/2 font-mono text-micro tabular-nums text-text-faint"
               >
                 {t}s
               </div>
@@ -188,7 +194,7 @@ export function CueTimeline({
             data-playhead="true"
             className="pointer-events-none absolute inset-y-0 left-0 w-full will-change-transform"
           >
-            <div className="obs-playhead h-full w-[1.5px]" />
+            <div className={'obs-playhead h-full ' + UI_TOKENS.size.needle} />
           </div>
         </div>
       </div>

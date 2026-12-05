@@ -11,7 +11,7 @@ function fmt(seconds: number): string {
 }
 
 function cueBadgeClass(type: CueType): string {
-  return 'obs-cue-badge obs-cue-' + type + ' rounded px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-tight';
+  return 'obs-cue-badge obs-cue-' + type + ' rounded px-1.5 py-0.5 font-mono text-mini font-semibold uppercase tracking-tight';
 }
 
 export interface ActiveCueInspectorProps {
@@ -63,7 +63,7 @@ export function ActiveCueInspector({
         </header>
 
         {activeCues.length === 0 ? (
-          <p className="text-[11px] leading-relaxed text-text-faint">
+          <p className="text-normal leading-relaxed text-text-faint">
             No cues active — fade &amp; title card (SPEC.md §5.2).
           </p>
         ) : (
@@ -72,14 +72,14 @@ export function ActiveCueInspector({
               <li key={cue.id} className="rounded-lg border border-border-main bg-surface-subtle px-2.5 py-2">
                 <div className="flex items-center gap-1.5">
                   <span className={cueBadgeClass(cue.type)}>{cue.type}</span>
-                  <span className="font-mono text-[10px] tabular-nums text-text-faint">
+                  <span className="font-mono text-mini tabular-nums text-text-faint">
                     {fmt(cue.startTime)}–{fmt(cue.endTime)}
                   </span>
-                  <span className="ml-auto font-mono text-[10px] text-text-faint">
+                  <span className="ml-auto font-mono text-mini text-text-faint">
                     {cue.subStateId}
                   </span>
                 </div>
-                <p className="mt-1.5 line-clamp-3 font-script text-[12.5px] leading-[1.45] text-text-body">
+                <p className="mt-1.5 line-clamp-3 font-script text-heading leading-[1.45] text-text-body">
                   {cue.selectedText}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-1">
@@ -135,7 +135,7 @@ export function ActiveCueInspector({
           {telemetry?.shotId && <span className={UI_TOKENS.chip.mono}>{telemetry.shotId}</span>}
         </header>
         {telemetry ? (
-          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 font-mono text-[10.5px]">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 font-mono text-normal">
             <dt className="text-text-faint">shot</dt>
             <dd className="truncate text-text-body">{telemetry.shotLabel ?? '—'}</dd>
             <dt className="text-text-faint">lens</dt>
@@ -149,7 +149,7 @@ export function ActiveCueInspector({
             <dd className="text-text-body">{telemetry.focusDistanceM.toFixed(2)}m</dd>
           </dl>
         ) : (
-          <p className="text-[11px] leading-relaxed text-text-faint">
+          <p className="text-normal leading-relaxed text-text-faint">
             Select an entity to see its shot and optics.
           </p>
         )}
@@ -170,7 +170,7 @@ export function ActiveCueInspector({
         </header>
 
         {!selectedEntityId || !telemetry ? (
-          <p className="text-[11px] leading-relaxed text-text-faint">{pickHint}</p>
+          <p className="text-normal leading-relaxed text-text-faint">{pickHint}</p>
         ) : (
           <>
             <div className="mb-2 flex items-center gap-2">
@@ -186,7 +186,7 @@ export function ActiveCueInspector({
               </button>
             </div>
 
-            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 font-mono text-[10.5px]">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 font-mono text-normal">
               <dt className="text-text-faint">position</dt>
               <dd className="text-text-body">
                 {telemetry.position.x.toFixed(2)}, {telemetry.position.y.toFixed(2)},{' '}
@@ -203,7 +203,7 @@ export function ActiveCueInspector({
             </dl>
 
             {telemetry.note && (
-              <p className="mt-1.5 text-[11px] leading-relaxed text-text-muted">{telemetry.note}</p>
+              <p className="mt-1.5 text-normal leading-relaxed text-text-muted">{telemetry.note}</p>
             )}
 
             <div className="mt-3">
@@ -211,7 +211,7 @@ export function ActiveCueInspector({
                 Its active cues ({selectedEntityCues.length})
               </div>
               {selectedEntityCues.length === 0 ? (
-                <p className="mt-1 text-[11px] text-text-faint">none at this timestamp</p>
+                <p className="mt-1 text-normal text-text-faint">none at this timestamp</p>
               ) : (
                 <ul className="mt-1.5 space-y-1">
                   {selectedEntityCues.map((cue) => (
@@ -220,7 +220,7 @@ export function ActiveCueInspector({
                       className="rounded-lg border border-border-subtle bg-surface-subtle px-2 py-1.5"
                     >
                       <span className={cueBadgeClass(cue.type) + ' mr-1.5'}>{cue.type}</span>
-                      <span className="font-script text-[12px] leading-[1.45] text-text-body">
+                      <span className="font-script text-xs leading-[1.45] text-text-body">
                         {cue.selectedText}
                       </span>
                     </li>
@@ -234,7 +234,7 @@ export function ActiveCueInspector({
                 Its active Sub-States ({selectedEntitySubStates.length})
               </div>
               {selectedEntitySubStates.length === 0 ? (
-                <p className="mt-1 text-[11px] text-text-faint">none at this timestamp</p>
+                <p className="mt-1 text-normal text-text-faint">none at this timestamp</p>
               ) : (
                 <ul className="mt-1.5 space-y-1">
                   {selectedEntitySubStates.map((subState) => (
@@ -242,10 +242,10 @@ export function ActiveCueInspector({
                       key={subState.id}
                       className="rounded-lg border border-border-subtle bg-surface-subtle px-2 py-1.5"
                     >
-                      <span className="mr-1.5 font-mono text-[10px] text-text-faint">
+                      <span className="mr-1.5 font-mono text-mini text-text-faint">
                         {subState.id}
                       </span>
-                      <span className="font-script text-[12px] leading-[1.45] text-text-body">
+                      <span className="font-script text-xs leading-[1.45] text-text-body">
                         {subState.raw}
                       </span>
                     </li>
@@ -256,7 +256,7 @@ export function ActiveCueInspector({
           </>
         )}
 
-        <p className="mt-3 font-mono text-[10px] text-text-faint">
+        <p className="mt-3 font-mono text-mini text-text-faint">
           {dataset.stats.cueCount} cues · {dataset.stats.subStateCount} Sub-States ·{' '}
           {dataset.shots.length} shots
         </p>

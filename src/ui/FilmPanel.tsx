@@ -112,12 +112,17 @@ export function FilmPanel({
         {error && (
           <div
             role="alert"
-            className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/85 px-4 text-center"
+            className={
+              'absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/85 px-4 text-center ' +
+              UI_TOKENS.motion.enterFade
+            }
           >
-            <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-white/70">
+            <span className="font-mono text-mini font-semibold uppercase tracking-label text-white/70">
               Player error {error.code}
             </span>
-            <p className="max-w-[260px] text-[11px] leading-relaxed text-white/90">{error.message}</p>
+            <p className={UI_TOKENS.size.copyMax + ' text-normal leading-relaxed text-white/90'}>
+              {error.message}
+            </p>
             {onDismissError && (
               <button type="button" onClick={onDismissError} className={UI_TOKENS.button.miniPill}>
                 Dismiss
