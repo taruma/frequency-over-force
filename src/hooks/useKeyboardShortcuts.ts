@@ -8,6 +8,7 @@ export type ShortcutAction =
   | { kind: 'reset-view' }
   | { kind: 'camera-mode'; mode: CameraViewMode }
   | { kind: 'toggle-film' }
+  | { kind: 'toggle-stagecam' }
   | { kind: 'toggle-hud' }
   | { kind: 'clear-selection' };
 
@@ -59,6 +60,7 @@ export function resolveShortcut(event: ShortcutEventLike): ShortcutAction | null
   if (event.key === '3') return { kind: 'camera-mode', mode: 'stage-pov' };
   if (event.key === 'r' || event.key === 'R') return { kind: 'reset-view' };
   if (event.key === 'v' || event.key === 'V') return { kind: 'toggle-film' };
+  if (event.key === 'c' || event.key === 'C') return { kind: 'toggle-stagecam' };
   if (event.key === 'h' || event.key === 'H') return { kind: 'toggle-hud' };
   if (event.key === 'Escape') return { kind: 'clear-selection' };
   return null;
@@ -72,6 +74,8 @@ export interface ShortcutHandlers {
   onResetView: () => void;
   onSetCameraMode: (mode: CameraViewMode) => void;
   onToggleFilm: () => void;
+  /** C: show or hide the Stage Cam monitor window. */
+  onToggleStageCam: () => void;
   onToggleHud: () => void;
   /** Escape: drop the current 3D selection. */
   onClearSelection: () => void;
@@ -106,6 +110,9 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers): void {
           break;
         case 'toggle-film':
           current.onToggleFilm();
+          break;
+        case 'toggle-stagecam':
+          current.onToggleStageCam();
           break;
         case 'toggle-hud':
           current.onToggleHud();

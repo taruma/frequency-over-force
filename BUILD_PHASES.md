@@ -448,3 +448,69 @@ Execute this project phase-by-phase. **Do not start Phase $N+1$ until every auto
 - The two film rectangles are separate stores on purpose: the Details arrangement keeps its 320px top-left film, and the Film & Diorama arrangement keeps its bottom-left quarter-width film.
 - At 25 % the film clears the centred play panel from about 1150px of stage width upwards; below that (the desktop gate allows 1024px) the film can touch the panel's left edge, because the film's own minimum width is 240px.
 
+---
+
+## Phase 13: Stage Camera Monitor Window
+
+**Goal:** Add a floating window that always shows the 3D stage camera's point of view, so the observer can keep the main diorama in Scripted or Free Orbit while the shot plays, and measure what the window costs against a baseline captured before the change.
+
+### Deliverables
+
+- **A second canvas** (`src/stage/StageCamMonitorCanvas.tsx`, `src/stage/StageCamViewRig.tsx`): its own R3F `<Canvas>` mounting the shared scene through the stage camera. It never evaluates the frame — it reads `frameRef` and the committed `uiFrame`, so the master clock and the 60fps evaluator stay single-instance. `frameloop` is `always` while playing and `demand` while paused, `dpr` is capped at `[1, 1.25]`, and the background is opaque with the look's fog.
+- **A non-interactive scene mount:** `BlueprintStageScene` gains `interactive` (default `true`); the monitor passes `false`, so it attaches no pointer handlers and publishes nothing on the shared hover channel.
+- **The window** (`src/ui/StageCamPanel.tsx`): a `HudPanel` with `panelId="stagecam"`, the picture held at 16:9 through `resizeStageCamRect`, and the shared chrome (opacity slider, its own Reset, Hide).
+- **Its own rectangle** (`src/ui/hudLayout.ts`): `STAGECAM_MIN_W / MAX_W` (240 / 720), `STAGECAM_WIDTH_RATIO` (0.25), `createDefaultStageCamRect` (bottom-right) and `load / save / clearStageCamRect` under `fof-hud-stagecam-rect-v1`. It is deliberately outside the shared arrangement, so showing it leaves the Details layout alone.
+- **Wiring:** the app shell mounts it only in Film & Diorama and only while it is visible, `C` toggles it (`toggle-stagecam`), the Settings popover's HUD chip carries the `C` hint, and `createDefaultVisibility()` includes it so it is on by default.
+
+### Phase 13 Gate Checks (Must Pass)
+
+- [x] **Build & Static Checks:** `tsc --noEmit` 0 errors, `oxlint src scripts tests` 0 errors, `vitest run` 41 files / 325 tests, `npm run build` clean.
+- [x] **Monitor Contract (Vitest):** `tests/stage-cam-monitor.test.ts` — the monitor never evaluates the frame, gates its loop on playback, mounts the scene non-interactive, reads the camera through the allocation-free gate, is mounted only while shown and only in Film & Diorama, and is a resizable 16:9 window with the shared chrome.
+- [x] **Layout & Resize Contract (Vitest):** `tests/hud-layout.test.ts` — the default rectangle, its own persistence key and the new panel id; `tests/hud-resize.test.ts` — 16:9 plus the title bar from every corner, the 240 / 720 width stops, and the window never leaving the stage.
+- [x] **Hotkey Contract (Vitest):** `tests/keyboard-shortcuts.test.ts` — `c` / `C` toggle the monitor; `1`–`3`, `r`, `v` and `h` are unchanged.
+- [x] **Zero-Churn Contract (Vitest):** `tests/zero-churn.test.ts` audits every `useFrame` callback under `src/stage` and `src/hooks`, the monitor's rig included: no state setters, no per-frame allocations.
+- [x] **Runtime Behaviour (in-app browser, `?clock=procedural`, 1280×720, blueprint look):**
+  1. **Window:** opens bottom-right at a quarter of the stage width (320×212 on a 1280×672 stage) with the picture at 16:9, titled `Stage camera`, four resize handles, and `Reset Stage camera` / `Hide Stage camera` in its header.
+  2. **It shows the shot, not the diorama:** with the diorama left in Free Orbit (whole set plus the camera frustum visible), the window shows the stage camera's framing.
+  3. **Mount gating:** `C` hides it (2 canvases → 1, panel gone) and shows it again; in Details it is not mounted at all (1 canvas) and Film & Diorama mounts it again.
+  4. **Resize and persistence:** a corner drag shrank it to the 240px minimum with the picture still 16:9 (canvas ratio 1.789), the rectangle survived a reload, and `Reset Stage camera` restored 320×212.
+  5. **Zero idle GPU:** paused with the window mounted, 0 draw calls and 0 DOM mutations.
+  6. **Console:** no errors; the only warning is R3F's own `THREE.Clock` deprecation, which now appears once per canvas instead of once.
+- [x] **Performance (measured, see below):** the window adds ~45 % draw calls and ~2.8 ms of main-thread time per frame while playing, and nothing while paused.
+- [x] **Read-Only Sibling Check:** `git status --porcelain` reports zero modifications in `stageplay`, `Screenplay-Sync` and `ScriptFlow`.
+  - *Not verified:* YouTube playback (unchanged from earlier phases); the GPU-side cost of the second context (no GPU instrumentation here); frame pacing on an unloaded machine — this session ran at 18–25 fps with and without the window.
+
+**Phase 13 Measurements**
+
+Baseline, captured **before** the change (in-app browser, 1280×720, DPR 1, `?clock=procedural`, blueprint look, Film & Diorama, one canvas):
+
+| State | fps | Frame p50 / p95 / max | Draw calls per frame | DOM mutations per s | Heap swing |
+| --- | --- | --- | --- | --- | --- |
+| Paused, idle | 75.1 | — | 0 | 0 | ~0.15 MB |
+| Playing, 5.01 s | 64.5 | 13.4 / 26.7 / 80 ms | 101.4 (max 102) | 139 | 31.58 MB |
+| Playing, textured stage and figures | — | p95 26.6 ms, max 39.9–53.4 ms | 100–101.8 | ~150 | 33.5–36.2 MB per 4 s |
+| After pause | — | — | 0 | 0 | — |
+
+After the change, three paired runs. Each pair loads the page fresh, plays 0–5 s with the window on, seeks back to 0, hides the window and plays the same 0–5 s again, so both halves cover the same shots:
+
+| Metric | Window on | Window off | Delta |
+| --- | --- | --- | --- |
+| Diorama draw calls per frame | 82.5–82.7 | 82.5–82.7 | unchanged |
+| Monitor draw calls per frame | 37.0–39.1 | — | +37–39 |
+| Total draw calls per frame | 119.6–121.6 | 82.5–82.7 | +45 % |
+| Main-thread JS per frame, p50 | 9.3 / 9.4 / 10.6 ms | 8.7 / 6.6 / 7.8 ms | +2.8 / +2.8 / +0.6 ms |
+| Canvas pixels | 860k + 56.6k | 860k | +6.6 % |
+| Paused, idle | 0 draw calls, 0 mutations, 75.6 fps rAF | 0 draw calls, 0 mutations | none |
+| Heap swing while playing | 29.4–30.9 MB | 25.6–36.4 MB | no measurable difference |
+
+- Frame intervals did not separate the two configurations (p50 26.7–27.5 ms on, 26.7–40 ms off): the machine was far more loaded than during the baseline capture, so absolute fps is not comparable to the baseline and only the paired delta is used.
+- The diorama's own draw count also differs between the two sessions (101.4 at baseline, 82.5 here) because the shot and camera state differed, which is the second reason the baseline's absolute numbers are not a like-for-like reference for the post-change runs.
+- The JS heap cannot show the second context's GPU-side cost: duplicated geometries and textures and a second shader compile at mount are real but unmeasured here.
+
+**Phase 13 Implementation Notes**
+
+- A second canvas was chosen over a single-canvas scissored pass after comparing both. The per-frame work is the same either way; the scissored pass would have coupled the picture to canvas coordinates and broken window opacity and auto-hide fades, rounded corners, drag invalidation and per-pass visibility, while the second canvas costs duplicated GPU resources, a second shader compile and a second rAF loop.
+- The window is scoped to Film & Diorama with its own rectangle, because the shared Details arrangement has no free room at the 1024px minimum width; extending it there would need a default-layout rework.
+- Unlike the film window, which stays mounted for the YouTube host, this window unmounts when hidden or in Details, so a hidden monitor costs no context, no textures and no loop.
+- The scene is mounted non-interactive on purpose: `BlueprintStageScene` marks entities pickable regardless of handlers, so a second interactive mount would have published on the module-scope hover channel singleton.
+

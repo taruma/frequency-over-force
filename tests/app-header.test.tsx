@@ -10,7 +10,7 @@ const EM_DASH = '—';
 const SETTINGS: SettingsMenuProps = {
   hudEnabled: true,
   onToggleHud: () => {},
-  visibility: { script: true, inspector: true, timeline: true, film: true },
+  visibility: { script: true, inspector: true, timeline: true, film: true, stagecam: true },
   onTogglePanel: () => {},
   onShowAll: () => {},
   stageLook: 'blueprint',

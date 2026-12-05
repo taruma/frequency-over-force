@@ -18,17 +18,34 @@ export interface HudBounds {
   h: number;
 }
 
-export type HudPanelId = 'script' | 'inspector' | 'timeline' | 'film';
-export type HudLayout = Record<HudPanelId, HudRect>;
+export type HudPanelId = 'script' | 'inspector' | 'timeline' | 'film' | 'stagecam';
+/** The windows the shared Details arrangement places; the stage camera keeps its own rectangle. */
+export type HudLayoutPanelId = 'script' | 'inspector' | 'timeline' | 'film';
+export type HudLayout = Record<HudLayoutPanelId, HudRect>;
 
 /** Panels in the order the visibility menu lists them. */
-export const HUD_PANEL_IDS: readonly HudPanelId[] = ['script', 'inspector', 'timeline', 'film'];
+export const HUD_PANEL_IDS: readonly HudPanelId[] = [
+  'script',
+  'inspector',
+  'timeline',
+  'film',
+  'stagecam',
+];
+
+/** The panels the shared layout arranges, in the order it places them. */
+export const HUD_LAYOUT_IDS: readonly HudLayoutPanelId[] = [
+  'script',
+  'inspector',
+  'timeline',
+  'film',
+];
 
 export const HUD_PANEL_LABELS: Readonly<Record<HudPanelId, string>> = {
   script: 'Auteur Script',
   inspector: 'Inspector',
   timeline: 'Timeline',
   film: 'Reference film',
+  stagecam: 'Stage camera',
 };
 
 /** One-word labels for the compact panel toggles; the full name stays the accessible name. */
@@ -37,6 +54,7 @@ export const HUD_PANEL_SHORT_LABELS: Readonly<Record<HudPanelId, string>> = {
   inspector: 'Inspector',
   timeline: 'Timeline',
   film: 'Film',
+  stagecam: 'Cam',
 };
 
 /** Which panels the user has chosen to display. */
@@ -64,6 +82,10 @@ export const FILM_TITLE_H = PANEL_HEADER_H;
 export const FILM_MIN_W = 240;
 export const FILM_MAX_W = 720;
 
+/** The stage camera window is the same kind of picture window, with its own width range. */
+export const STAGECAM_MIN_W = 240;
+export const STAGECAM_MAX_W = 720;
+
 /** Timeline content is a fixed 200px tall; the panel adds its title bar. */
 export const TIMELINE_PANEL_H = 230;
 
@@ -84,15 +106,26 @@ export const PANEL_MIN: Record<HudPanelId, { w: number; h: number }> = {
   inspector: { w: 260, h: 180 },
   timeline: { w: 420, h: TIMELINE_PANEL_H },
   film: { w: FILM_MIN_W, h: filmHeightFor(FILM_MIN_W) },
+  stagecam: { w: STAGECAM_MIN_W, h: stageCamHeightFor(STAGECAM_MIN_W) },
 };
 
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+/** A 16:9 picture window's height for a given width: the picture plus the title bar. */
+export function pictureHeightFor(width: number): number {
+  return Math.round((width * 9) / 16) + PANEL_HEADER_H;
+}
+
 /** Film window height for a given width: 16:9 picture plus the title bar. */
 export function filmHeightFor(width: number): number {
   return Math.round((width * 9) / 16) + FILM_TITLE_H;
+}
+
+/** Stage camera window height for a given width: the same 16:9 picture plus the title bar. */
+export function stageCamHeightFor(width: number): number {
+  return pictureHeightFor(width);
 }
 
 /** Which corner a resize handle sits on; the corner opposite it stays anchored. */
@@ -142,11 +175,13 @@ export function resizeRect(
  * Film resize from one corner: the picture stays 16:9 plus the fixed title bar, so
  * the drag is read from its horizontal travel and the opposite corner stays anchored.
  */
-export function resizeFilmRect(
+function resizePictureRect(
   origin: HudRect,
   handle: HudResizeHandle,
   dx: number,
   bounds: HudBounds,
+  minWidth: number,
+  maxWidth: number,
 ): HudRect {
   const west = dragsWest(handle);
   const north = dragsNorth(handle);
@@ -154,16 +189,38 @@ export function resizeFilmRect(
   const bottom = origin.y + origin.h;
   const roomW = west ? right : bounds.w - origin.x;
   const roomH = north ? bottom : bounds.h - origin.y;
-  const maxWByHeight = Math.round(((roomH - FILM_TITLE_H) * 16) / 9);
-  const maxW = Math.min(FILM_MAX_W, roomW, maxWByHeight);
-  const w = clamp(west ? origin.w - dx : origin.w + dx, FILM_MIN_W, Math.max(FILM_MIN_W, maxW));
-  const h = filmHeightFor(w);
+  const maxWByHeight = Math.round(((roomH - PANEL_HEADER_H) * 16) / 9);
+  const allowedMaxW = Math.min(maxWidth, roomW, maxWByHeight);
+  const w = clamp(
+    west ? origin.w - dx : origin.w + dx,
+    minWidth,
+    Math.max(minWidth, allowedMaxW),
+  );
+  const h = pictureHeightFor(w);
   return {
     x: west ? right - w : origin.x,
     y: north ? bottom - h : origin.y,
     w,
     h,
   };
+}
+
+export function resizeFilmRect(
+  origin: HudRect,
+  handle: HudResizeHandle,
+  dx: number,
+  bounds: HudBounds,
+): HudRect {
+  return resizePictureRect(origin, handle, dx, bounds, FILM_MIN_W, FILM_MAX_W);
+}
+
+export function resizeStageCamRect(
+  origin: HudRect,
+  handle: HudResizeHandle,
+  dx: number,
+  bounds: HudBounds,
+): HudRect {
+  return resizePictureRect(origin, handle, dx, bounds, STAGECAM_MIN_W, STAGECAM_MAX_W);
 }
 
 export function clampRect(rect: HudRect, bounds: HudBounds, min: { w: number; h: number }): HudRect {
@@ -241,7 +298,7 @@ export function loadHudLayout(): HudLayout | null {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<Record<HudPanelId, unknown>>;
-    const ids: HudPanelId[] = ['script', 'inspector', 'timeline', 'film'];
+    const ids: HudLayoutPanelId[] = ['script', 'inspector', 'timeline', 'film'];
     if (!ids.every((id) => isRect(parsed[id]))) return null;
     return parsed as HudLayout;
   } catch {
@@ -266,7 +323,7 @@ export function clearHudLayout(): void {
 }
 
 export function createDefaultVisibility(): HudVisibility {
-  return { script: true, inspector: true, timeline: true, film: true };
+  return { script: true, inspector: true, timeline: true, film: true, stagecam: true };
 }
 
 /** Restores the saved panel choice, falling back to "everything shown". */
@@ -373,6 +430,52 @@ export function clearFilmDioramaRect(): void {
 export function clearHudOpacity(): void {
   try {
     window.localStorage.removeItem(OPACITY_KEY);
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
+/**
+ * The stage camera window keeps its own rectangle, the way the film window does in the
+ * Film & Diorama view: bottom-right, a quarter of the stage wide, picture at 16:9. It is
+ * never part of the shared arrangement, so showing it leaves the Details layout alone.
+ */
+export const STAGECAM_WIDTH_RATIO = 0.25;
+const STAGECAM_KEY = 'fof-hud-stagecam-rect-v1';
+
+export function createDefaultStageCamRect(bounds: HudBounds): HudRect {
+  const w = clamp(Math.round(bounds.w * STAGECAM_WIDTH_RATIO), STAGECAM_MIN_W, STAGECAM_MAX_W);
+  const h = stageCamHeightFor(w);
+  return clampRect(
+    { x: bounds.w - w - EDGE, y: bounds.h - h - EDGE, w, h },
+    bounds,
+    PANEL_MIN.stagecam,
+  );
+}
+
+/** The saved stage camera rectangle, or null when it is still the default. */
+export function loadStageCamRect(): HudRect | null {
+  try {
+    const raw = window.localStorage.getItem(STAGECAM_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as unknown;
+    return isRect(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveStageCamRect(rect: HudRect): void {
+  try {
+    window.localStorage.setItem(STAGECAM_KEY, JSON.stringify(rect));
+  } catch {
+    // Storage can be unavailable (private mode); the rectangle then lasts for the session.
+  }
+}
+
+export function clearStageCamRect(): void {
+  try {
+    window.localStorage.removeItem(STAGECAM_KEY);
   } catch {
     // Ignore storage access errors.
   }

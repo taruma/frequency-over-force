@@ -50,6 +50,13 @@ describe('keyboard shortcuts (Phase 5 gate)', () => {
     expect(resolveShortcut(event({ key: 'H' }))).toEqual({ kind: 'toggle-hud' });
   });
 
+  it('binds the film and stage camera windows to V and C', () => {
+    expect(resolveShortcut(event({ key: 'v' }))).toEqual({ kind: 'toggle-film' });
+    expect(resolveShortcut(event({ key: 'V' }))).toEqual({ kind: 'toggle-film' });
+    expect(resolveShortcut(event({ key: 'c' }))).toEqual({ kind: 'toggle-stagecam' });
+    expect(resolveShortcut(event({ key: 'C' }))).toEqual({ kind: 'toggle-stagecam' });
+  });
+
   it('ignores keys typed into inputs, textareas, selects and editable nodes', () => {
     for (const tagName of ['INPUT', 'TEXTAREA', 'SELECT']) {
       const target = { tagName } as unknown as EventTarget;

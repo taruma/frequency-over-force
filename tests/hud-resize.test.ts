@@ -3,9 +3,13 @@ import {
   FILM_MAX_W,
   FILM_MIN_W,
   HUD_RESIZE_HANDLES,
+  STAGECAM_MAX_W,
+  STAGECAM_MIN_W,
   filmHeightFor,
   resizeFilmRect,
   resizeRect,
+  resizeStageCamRect,
+  stageCamHeightFor,
   type HudBounds,
   type HudRect,
 } from '../src/ui/hudLayout';
@@ -111,14 +115,49 @@ describe('film resize', () => {
   });
 });
 
+describe('stage camera resize', () => {
+  // Bottom-right, so the west corners have room to grow and the east ones meet the stage edge.
+  const CAM: HudRect = { x: 900, y: 420, w: 320, h: stageCamHeightFor(320) };
+
+  it('keeps the picture at 16:9 plus the title bar from every corner', () => {
+    for (const handle of HUD_RESIZE_HANDLES) {
+      const west = handle === 'nw' || handle === 'sw';
+      const north = handle === 'nw' || handle === 'ne';
+      const next = resizeStageCamRect(CAM, handle, west ? -40 : 40, BOUNDS);
+      expect(next.w).toBe(360);
+      expect(next.h).toBe(stageCamHeightFor(360));
+      expect(next.x).toBe(west ? CAM.x + CAM.w - next.w : CAM.x);
+      expect(next.y).toBe(north ? CAM.y + CAM.h - next.h : CAM.y);
+    }
+  });
+
+  it('stops at the smallest and the largest width', () => {
+    expect(resizeStageCamRect(CAM, 'se', -5000, BOUNDS).w).toBe(STAGECAM_MIN_W);
+    // The east corners already meet the stage edge, so the largest width has to grow westwards.
+    expect(resizeStageCamRect(CAM, 'nw', -5000, BOUNDS).w).toBe(STAGECAM_MAX_W);
+  });
+
+  it('keeps the window inside the stage from every corner', () => {
+    for (const handle of HUD_RESIZE_HANDLES) {
+      const next = resizeStageCamRect(CAM, handle, handle === 'nw' || handle === 'sw' ? -5000 : 5000, BOUNDS);
+      expect(next.x).toBeGreaterThanOrEqual(0);
+      expect(next.y).toBeGreaterThanOrEqual(0);
+      expect(next.x + next.w).toBeLessThanOrEqual(BOUNDS.w);
+      expect(next.y + next.h).toBeLessThanOrEqual(BOUNDS.h);
+    }
+  });
+});
+
 describe('every window resizes', () => {
   it('makes the script, inspector, timeline and film windows resizable', () => {
     const app = stripComments(readRepoFile('src/app/ObservatoryApp.tsx'));
     const film = stripComments(readRepoFile('src/ui/FilmPanel.tsx'));
-    // Script, Inspector and Timeline are HudPanels; the film window carries its own flag.
+    const cam = stripComments(readRepoFile('src/ui/StageCamPanel.tsx'));
+    // Script, Inspector and Timeline are HudPanels; the picture windows carry their own flag.
     expect(app.split('resizable').length - 1).toBe(3);
     expect(app).not.toContain('resizable={!scriptExpanded}');
     expect(film).toContain('resizable');
+    expect(cam).toContain('resizable');
   });
 
   it('gives a resizable window one handle per corner', () => {

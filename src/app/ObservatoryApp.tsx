@@ -23,6 +23,7 @@ import { AppHeader } from '../ui/AppHeader';
 import { CueTimeline } from '../ui/CueTimeline';
 import { DioramaViewControls } from '../ui/DioramaViewControls';
 import { FilmPanel } from '../ui/FilmPanel';
+import { StageCamPanel } from '../ui/StageCamPanel';
 import { HudPanel } from '../ui/HudPanel';
 import {
   PANEL_MIN,
@@ -31,20 +32,24 @@ import {
   clearHudLayout,
   clearHudOpacity,
   clearHudVisibility,
+  clearStageCamRect,
   clampLayout,
   clampRect,
   createDefaultFilmDioramaRect,
   createDefaultLayout,
   createDefaultOpacity,
+  createDefaultStageCamRect,
   createDefaultVisibility,
   loadFilmDioramaRect,
   loadHudLayout,
   loadHudOpacity,
   loadHudVisibility,
+  loadStageCamRect,
   saveFilmDioramaRect,
   saveHudLayout,
   saveHudOpacity,
   saveHudVisibility,
+  saveStageCamRect,
   scriptExpandedRect,
   type HudBounds,
   type HudLayout,
@@ -131,6 +136,8 @@ export function ObservatoryApp() {
   const [filmDioramaRect, setFilmDioramaRect] = useState<HudRect | null>(() =>
     loadFilmDioramaRect(),
   );
+  /** The stage camera window's own rectangle; null keeps its default. */
+  const [stageCamRect, setStageCamRect] = useState<HudRect | null>(() => loadStageCamRect());
   const [scriptExpanded, setScriptExpanded] = useState(false);
   /** Size the expanded reader was resized to; null keeps the default expanded size. */
   const [scriptExpandedSize, setScriptExpandedSize] = useState<{ w: number; h: number } | null>(
@@ -276,6 +283,11 @@ export function ObservatoryApp() {
     setFilmDioramaRect((prev) => (prev ? clampRect(prev, bounds, PANEL_MIN.film) : null));
   }, [bounds]);
 
+  useLayoutEffect(() => {
+    if (!bounds) return;
+    setStageCamRect((prev) => (prev ? clampRect(prev, bounds, PANEL_MIN.stagecam) : null));
+  }, [bounds]);
+
   const commitPanel = useCallback((id: HudPanelId, next: HudRect) => {
     setLayout((prev) => {
       if (!prev) return prev;
@@ -317,6 +329,12 @@ export function ObservatoryApp() {
         setFilmDioramaRect(null);
         return;
       }
+      // The stage camera window keeps a rectangle of its own in every view.
+      if (id === 'stagecam') {
+        clearStageCamRect();
+        setStageCamRect(null);
+        return;
+      }
       const rect = createDefaultLayout(bounds)[id];
       if (id === 'script') {
         setScriptExpandedSize(null);
@@ -345,6 +363,8 @@ export function ObservatoryApp() {
     clearHudOpacity();
     clearFilmDioramaRect();
     setFilmDioramaRect(null);
+    clearStageCamRect();
+    setStageCamRect(null);
     setScriptExpandedSize(null);
     setVisibility(createDefaultVisibility());
     setHudOpacity(createDefaultOpacity());
@@ -406,6 +426,7 @@ export function ObservatoryApp() {
     onResetView: handleResetView,
     onSetCameraMode: setCameraMode,
     onToggleFilm: () => togglePanel('film'),
+    onToggleStageCam: () => togglePanel('stagecam'),
     onToggleHud: () => setHudEnabled((enabled) => !enabled),
     onClearSelection: handleClearSelection,
   });
@@ -666,6 +687,26 @@ export function ObservatoryApp() {
               }}
               {...windowChrome('film')}
             />
+
+            {/* The Stage Cam monitor is a Film & Diorama window, and it is mounted only while
+                it is shown: hiding it releases the whole second WebGL context. */}
+            {view === 'film-diorama' && hudEnabled && visibility.stagecam && (
+              <StageCamPanel
+                rect={stageCamRect ?? createDefaultStageCamRect(bounds)}
+                bounds={bounds}
+                onCommit={(next) => {
+                  setStageCamRect(next);
+                  saveStageCamRect(next);
+                }}
+                {...windowChrome('stagecam')}
+                score={score}
+                frameRef={loop.frameRef}
+                uiFrame={snapshot.frame}
+                isPlaying={clock.isPlaying}
+                look={stageLook}
+                figureLook={figureLook}
+              />
+            )}
           </div>
         )}
       </div>

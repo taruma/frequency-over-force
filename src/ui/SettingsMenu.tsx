@@ -189,6 +189,7 @@ export function SettingsMenu({
                   <CheckIcon className={'h-3 w-3 shrink-0 ' + (visibility[id] ? 'opacity-100' : 'opacity-0')} />
                   <span className="min-w-0 truncate">{HUD_PANEL_SHORT_LABELS[id]}</span>
                   {id === 'film' && <kbd className={UI_TOKENS.kbd + ' ml-auto'}>V</kbd>}
+                  {id === 'stagecam' && <kbd className={UI_TOKENS.kbd + ' ml-auto'}>C</kbd>}
                 </button>
               ))}
             </div>

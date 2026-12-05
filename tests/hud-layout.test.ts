@@ -3,9 +3,13 @@ import {
   FILM_DIORAMA_WIDTH_RATIO,
   FILM_MAX_W,
   FILM_MIN_W,
+  STAGECAM_MAX_W,
+  STAGECAM_MIN_W,
+  STAGECAM_WIDTH_RATIO,
   HUD_OPACITY_MAX,
   HUD_OPACITY_MIN,
   HUD_OPACITY_STEP,
+  HUD_LAYOUT_IDS,
   HUD_PANEL_IDS,
   FILM_TITLE_H,
   PANEL_HEADER_H,
@@ -14,16 +18,22 @@ import {
   TIMELINE_PANEL_H,
   clamp,
   clearFilmDioramaRect,
+  clearStageCamRect,
   createDefaultFilmDioramaRect,
+  createDefaultStageCamRect,
   createDefaultLayout,
   createDefaultOpacity,
   createDefaultVisibility,
   filmHeightFor,
   loadFilmDioramaRect,
+  loadStageCamRect,
   loadHudOpacity,
   saveFilmDioramaRect,
   saveHudOpacity,
+  saveStageCamRect,
+  stageCamHeightFor,
   type HudBounds,
+  type HudLayoutPanelId,
   type HudPanelId,
   type HudRect,
 } from '../src/ui/hudLayout';
@@ -37,7 +47,7 @@ const SIZES: HudBounds[] = [
   { w: 1280, h: 560 },
 ];
 
-const PAIRS: Array<[HudPanelId, HudPanelId]> = [
+const PAIRS: Array<[HudLayoutPanelId, HudLayoutPanelId]> = [
   ['script', 'inspector'],
   ['script', 'timeline'],
   ['script', 'film'],
@@ -85,7 +95,7 @@ describe('default HUD layout', () => {
   it('keeps every panel inside the stage and at or above its minimum size', () => {
     for (const bounds of SIZES) {
       const layout = createDefaultLayout(bounds);
-      for (const id of HUD_PANEL_IDS) {
+      for (const id of HUD_LAYOUT_IDS) {
         const rect = layout[id];
         expect(rect.x).toBeGreaterThanOrEqual(0);
         expect(rect.y).toBeGreaterThanOrEqual(0);
@@ -112,7 +122,9 @@ describe('default HUD layout', () => {
 describe('HUD panel visibility', () => {
   it('starts with every panel displayed', () => {
     const visibility = createDefaultVisibility();
-    for (const id of HUD_PANEL_IDS) {
+    const ids: HudPanelId[] = [...HUD_PANEL_IDS];
+    expect(ids).toContain('stagecam');
+    for (const id of ids) {
       expect(visibility[id]).toBe(true);
     }
   });
@@ -154,6 +166,55 @@ describe('Film & Diorama film rectangle', () => {
     expect(loadFilmDioramaRect()).toEqual(dragged);
     clearFilmDioramaRect();
     expect(loadFilmDioramaRect()).toBeNull();
+    delete (globalThis as unknown as { window?: unknown }).window;
+  });
+});
+
+describe('Stage camera window rectangle', () => {
+  it('defaults to bottom-right at a quarter of the stage, 16:9 plus its title bar', () => {
+    for (const bounds of SIZES) {
+      const rect = createDefaultStageCamRect(bounds);
+      const width = clamp(
+        Math.round(bounds.w * STAGECAM_WIDTH_RATIO),
+        STAGECAM_MIN_W,
+        STAGECAM_MAX_W,
+      );
+      expect(rect.w).toBe(width);
+      expect(rect.h).toBe(stageCamHeightFor(width));
+      expect(rect.x + rect.w).toBe(bounds.w - EDGE);
+      expect(rect.y + rect.h).toBe(bounds.h - EDGE);
+      expect(rect.x).toBeGreaterThanOrEqual(0);
+      expect(rect.y).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('stays out of the shared arrangement', () => {
+    for (const bounds of SIZES) {
+      expect(Object.keys(createDefaultLayout(bounds))).not.toContain('stagecam');
+    }
+    expect(HUD_LAYOUT_IDS as readonly string[]).not.toContain('stagecam');
+    expect(HUD_PANEL_IDS as readonly string[]).toContain('stagecam');
+  });
+
+  it('keeps its own persisted rectangle', () => {
+    const store = new Map<string, string>();
+    (globalThis as unknown as { window?: unknown }).window = {
+      localStorage: {
+        getItem: (key: string) => store.get(key) ?? null,
+        setItem: (key: string, value: string) => {
+          store.set(key, value);
+        },
+        removeItem: (key: string) => {
+          store.delete(key);
+        },
+      },
+    };
+    expect(loadStageCamRect()).toBeNull();
+    const dragged: HudRect = { x: 900, y: 420, w: 280, h: stageCamHeightFor(280) };
+    saveStageCamRect(dragged);
+    expect(loadStageCamRect()).toEqual(dragged);
+    clearStageCamRect();
+    expect(loadStageCamRect()).toBeNull();
     delete (globalThis as unknown as { window?: unknown }).window;
   });
 });
