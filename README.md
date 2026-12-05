@@ -50,6 +50,8 @@ YouTube host underneath is never unmounted.
 - **One clock, two tiers.** A single `MediaClockDriver` feeds a 60fps imperative path and a
   ~10Hz React path, and the canvas drops to `frameloop="demand"` while paused — idle paused GPU
   work is zero.
+- **Help in the bar.** The `?` button beside Settings opens a modal that renders
+  [`docs/HELP.md`](docs/HELP.md) — the user-facing how-to, bundled at build time.
 
 The full layout, pointer, camera, motion and colour rules are in
 [`docs/UI_PHILOSOPHY.md`](docs/UI_PHILOSOPHY.md).
@@ -80,6 +82,7 @@ All single-key shortcuts are ignored while typing in an `<input>`, `<textarea>`,
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layering, directory map, master clock, two-tier frame engine, pure core, dataset pipeline, and the audits that hold each invariant. |
 | [`docs/UI_PHILOSOPHY.md`](docs/UI_PHILOSOPHY.md) | Layout, window chrome, stage pointer contract, camera views, play panel, motion language, colour and contrast policy. |
 | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Vocabulary: Auteur Script `v0.4.0`, StageFlow score, SceneFlow cues, runtime and interface terms. |
+| [`docs/HELP.md`](docs/HELP.md) | The user-facing how-to the header's `?` button opens in a modal; bundled into the app. |
 | [`docs/BUILD_HISTORY.md`](docs/BUILD_HISTORY.md) | Condensed record of the 13 completed phases: what shipped and what was measured. |
 
 ## Relationship to the sibling repositories

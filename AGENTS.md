@@ -11,6 +11,7 @@ Operational single source of truth for agents and engineers working in this repo
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layering, directory map, the single clock, the two-tier frame engine, the pure core, the dataset pipeline, and the audits that hold each invariant. |
 | [`docs/UI_PHILOSOPHY.md`](docs/UI_PHILOSOPHY.md) | Layout, window chrome, pointer contract, camera views, play panel, motion language, colour and contrast policy. |
 | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Vocabulary: Auteur Script `v0.4.0`, StageFlow score, SceneFlow cues, runtime and interface terms. **Read first** for domain language. |
+| [`docs/HELP.md`](docs/HELP.md) | The user-facing how-to the header's `?` button renders in its modal; bundled into the app by Vite's `?raw` import. |
 | [`docs/BUILD_HISTORY.md`](docs/BUILD_HISTORY.md) | Condensed record of the 13 completed phases: what shipped and what was measured. |
 
 ---

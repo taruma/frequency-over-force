@@ -1,4 +1,5 @@
 import type { MediaPlayerError } from '../media/mediaTypes';
+import { HelpMenu } from './HelpMenu';
 import { GlobeIcon, InstagramIcon, XIcon } from './icons';
 import { SettingsMenu, type SettingsMenuProps } from './SettingsMenu';
 import { UI_TOKENS } from './tokens';
@@ -43,8 +44,8 @@ const PROFILE_LINKS: ReadonlyArray<{
 
 /**
  * Application bar in three zones: the title with its author credit and profile
- * links on the left, the view switch in the middle, and the single settings
- * button on the right. The camera view switch is not here: it belongs to the
+ * links on the left, the view switch in the middle, and the help and settings
+ * buttons on the right. The camera view switch is not here: it belongs to the
  * diorama's own controls, and the active shot now lives on the diorama itself.
  */
 export function AppHeader({ view, onSelectView, playerError, settings }: AppHeaderProps) {
@@ -111,6 +112,7 @@ export function AppHeader({ view, onSelectView, playerError, settings }: AppHead
       </div>
 
       <div className="flex min-w-0 items-center justify-end gap-1.5">
+        <HelpMenu />
         <SettingsMenu {...settings} />
       </div>
     </header>

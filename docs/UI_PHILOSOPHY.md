@@ -31,7 +31,9 @@ Every window has the same 32px title bar: its icon and name, whatever actions be
 
 ## 4. Header & settings
 
-The 48px bar has three zones: the title on the left, the **active shot** as its own detached readout in the middle (`SHOT 02/16 · OTS · Mark — Spikes`, with the framing type lifted from the shot's own label), and the controls on the right. The only control is one **Settings** button; the camera switch is not in the bar. A player-error chip appears beside the title only while there is an error.
+The 48px bar has three zones: the title with its author credit and profile links on the left, the **view switch** in the middle (**Film & Diorama** / **Details**), and the controls on the right. Those controls are two icon pills — **Help** (`?`) and **Settings** — and the camera switch is not in the bar. A player-error chip appears beside the title only while there is an error.
+
+The **help modal** renders [`docs/HELP.md`](HELP.md), the user-facing how-to, from a Markdown file bundled at build time, so it needs no network. It is a centred window over a scrim, portalled above the header and every HUD window: a press on the scrim or `Esc` closes it, `Tab` stays inside it, and while it is open the app's single-key shortcuts do not fire behind it. Nothing underneath unmounts, so the film host and the master clock carry on, and closing it hands the keyboard back exactly as a popover does.
 
 The **Settings** popover is the single place for everything that is not a camera view:
 

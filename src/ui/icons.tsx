@@ -160,6 +160,17 @@ export function SettingsIcon(props: IconProps) {
   );
 }
 
+/** The header's help trigger: a question mark in a circle. */
+export function HelpIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M9.2 9.3a2.9 2.9 0 0 1 5.6 1c0 1.9-2.8 2.6-2.8 4.2" />
+      <path d="M12 17.3h.01" />
+    </Icon>
+  );
+}
+
 export function PinIcon(props: IconProps) {
   return (
     <Icon {...props}>

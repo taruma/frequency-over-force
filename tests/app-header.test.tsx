@@ -121,15 +121,23 @@ describe('app header', () => {
     expect(pressedView(renderHeader({ view: 'details' }))).toBe('Details');
   });
 
-  it('keeps a single settings button instead of a row of toggles', () => {
+  it('keeps the right zone to a help button and one settings button', () => {
     const html = renderHeader();
-    // Two view segments plus the settings trigger; the camera view switch belongs to the diorama.
-    expect(html.split('<button').length - 1).toBe(3);
+    // Two view segments, the help trigger and the settings trigger; the camera view switch belongs to the diorama.
+    expect(html.split('<button').length - 1).toBe(4);
     expect(html).toContain('aria-haspopup="dialog"');
     expect(html).toContain('aria-label="Settings"');
+    expect(html).toContain('aria-label="Help"');
     expect(html).not.toContain('Reset HUD');
     expect(html).not.toContain('Camera view');
     expect(html).not.toContain('Free Orbit');
+  });
+
+  it('puts help before settings, and the dialog stays closed', () => {
+    const html = renderHeader();
+    expect(html.indexOf('aria-label="Help"')).toBeLessThan(html.indexOf('aria-label="Settings"'));
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).not.toContain('role="dialog"');
   });
 
   it('carries a player error next to the title', () => {
