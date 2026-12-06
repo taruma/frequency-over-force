@@ -9,7 +9,7 @@ import type { StageFrame, StageScore } from './types';
 const here = dirname(fileURLToPath(import.meta.url));
 const yamlPath = resolve(
   here,
-  '../../../data/source/frequency-over-force.yaml'
+  '../../../data/source/stageflow_frequency-over-force.yaml'
 );
 const rawYaml = readFileSync(yamlPath, 'utf8');
 

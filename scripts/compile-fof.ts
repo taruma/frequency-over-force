@@ -11,8 +11,8 @@ const read = (relativePath: string) => readFileSync(resolve(root, relativePath),
 const scriptLibrary = JSON.parse(
   read('data/source/scriptflow_frequency-over-force.json'),
 ) as SourceScriptLibrary;
-const cueFile = JSON.parse(read('data/source/scene_frequency.json')) as SourceCueFile;
-const scoreYaml = read('data/source/frequency-over-force.yaml');
+const cueFile = JSON.parse(read('data/source/sceneflow_frequency-over-force.json')) as SourceCueFile;
+const scoreYaml = read('data/source/stageflow_frequency-over-force.yaml');
 
 const parsed = parseStageScore(scoreYaml, 'frequency-over-force');
 if (!parsed.score) {

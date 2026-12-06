@@ -32,7 +32,7 @@ Nothing below `src/core` / `src/design` may import from the layers above them. B
 | `src/ui/` | HUD windows, layout store (`hudLayout.ts`), view mode, look and motion preferences, formatting and icons. |
 | `src/app/ObservatoryApp.tsx` | The app shell: owns the driver, the loops, the shared opacity, the selection and the window arrangement. |
 | `src/generated/` | `fofDataset.json`, emitted by `npm run compile`; never hand-edited. |
-| `data/source/` | The three vendored source assets (ScriptFlow script library, SceneFlow cue file, StageFlow YAML score). |
+| `data/source/` | The three vendored source assets, each named for the tool it came from: `scriptflow_frequency-over-force.json` (ScriptFlow script library), `sceneflow_frequency-over-force.json` (SceneFlow cue file), `stageflow_frequency-over-force.yaml` (StageFlow YAML score). |
 | `scripts/` | `compile-fof.ts` (dataset) and `emit-design-tokens.ts` (design CSS). |
 | `tests/` | Vitest suites plus the Node-only helpers in `tests/helpers/`. |
 
@@ -104,7 +104,7 @@ src/generated/fofDataset.json   +   src/design/tokens.generated.css
 src/generated/index.ts  ->  the app
 ```
 
-- **Sources:** the ScriptFlow script library, the SceneFlow cue file and the StageFlow YAML score, all vendored under `data/source/`.
+- **Sources:** the ScriptFlow script library (`scriptflow_frequency-over-force.json`), the SceneFlow cue file (`sceneflow_frequency-over-force.json`) and the StageFlow YAML score (`stageflow_frequency-over-force.yaml`), all vendored under `data/source/`. The vendored filenames carry the tool prefix; the sibling-repo originals keep their own names (`docs/SPEC.md` §2.1).
 - **Output:** one versioned `FofDataset` — `film`, `parts`, `cues` (sorted by `startTime`, then legacy offset), `cueSettings` (the verbatim SceneFlow lead/lag block), `shots`, `entities`, the **fully normalized score** (no YAML is parsed at runtime) and `stats`.
 - **Binding algorithm** (`SPEC.md` §3.2): split cues by the legacy `PART II` offset `6052`, walk each part with a monotonic cursor and take the first occurrence of `selectedText`, then map the matched span onto the Sub-State(s) it overlaps. All `108` cues bind with zero fallbacks and zero cross-boundary spans; an unbound cue **fails the build**.
 - **Freshness:** `tests/dataset-freshness.test.ts` and `tests/design-tokens.test.ts` require the committed generated files to be byte-identical to a fresh emit.

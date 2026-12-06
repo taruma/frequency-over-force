@@ -10,11 +10,11 @@ export const repoRoot = resolve(fileURLToPath(new URL('.', import.meta.url)), '.
 
 const read = (relativePath: string) => readFileSync(resolve(repoRoot, relativePath), 'utf8');
 
-export const scoreYaml = read('data/source/frequency-over-force.yaml');
+export const scoreYaml = read('data/source/stageflow_frequency-over-force.yaml');
 export const scriptLibrary = JSON.parse(
   read('data/source/scriptflow_frequency-over-force.json'),
 ) as SourceScriptLibrary;
-export const cueFile = JSON.parse(read('data/source/scene_frequency.json')) as SourceCueFile;
+export const cueFile = JSON.parse(read('data/source/sceneflow_frequency-over-force.json')) as SourceCueFile;
 
 export function loadScore(): StageScore {
   const parsed = parseStageScore(scoreYaml, 'frequency-over-force');
