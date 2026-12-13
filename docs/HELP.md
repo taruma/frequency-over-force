@@ -43,7 +43,17 @@ Every window drags by its title bar and resizes from any corner.
 
 - **Opacity** — one slider per window, shared by all of them.
 - **Reset** — puts that window alone back where it started.
-- **Hide** — hides the window; bring it back from Settings.
+- **Hide** — hides the window; bring it back from the top bar or from Settings.
+
+## The top bar
+
+The right-hand side of the bar is three groups, each divided by a vertical line:
+
+- **Windows** — the film and the stage-camera buttons show or hide those two windows. `V` and `C`
+  do the same. A button is pressed while its window is on screen, and it says why in its tooltip
+  when it cannot act (the stage camera only exists in Film & Diorama).
+- **Help** — the tinted round `?` button opens this document.
+- **Settings** — the dark gear opens the settings popover.
 
 ## Settings
 

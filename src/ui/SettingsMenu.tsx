@@ -143,7 +143,7 @@ export function SettingsMenu({
         onClick={popover.toggle}
         title="Settings"
         aria-label="Settings"
-        className={open ? UI_TOKENS.button.iconPillActive : UI_TOKENS.button.iconPill}
+        className={open ? UI_TOKENS.button.optionsPillActive : UI_TOKENS.button.optionsPill}
       >
         <SettingsIcon className="h-4 w-4" />
       </button>

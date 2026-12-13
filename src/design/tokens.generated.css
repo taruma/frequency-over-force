@@ -32,6 +32,9 @@
   --danger: #b42318;
   --danger-bg: #fef3f2;
   --danger-border: #fb473c;
+  --help-bg: #eef2ff;
+  --help-text: #3730a3;
+  --help-border: #4f46e5;
   --phase-intent-bg: #fffbeb;
   --phase-intent-text: #b45309;
   --phase-intent-border: #a78603;
@@ -114,6 +117,9 @@
   --color-danger: var(--danger);
   --color-danger-bg: var(--danger-bg);
   --color-danger-border: var(--danger-border);
+  --color-help-bg: var(--help-bg);
+  --color-help-text: var(--help-text);
+  --color-help-border: var(--help-border);
   --color-blueprint-accent: #38bdf8;
   --color-blueprint-stage-cam: #f59e0b;
 }

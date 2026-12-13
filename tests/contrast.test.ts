@@ -123,6 +123,18 @@ add(
 );
 add('--btn-primary-bg on --surface', C['--btn-primary-bg'], C['--surface'], 3);
 
+// The header's help trigger: its own tint, never a cue category. Its text on its
+// own fill, on the hover fill and on every surface it can sit on, and its outline
+// on the same set.
+add('--help-text on --help-bg', C['--help-text'], C['--help-bg'], 4.5);
+add('--help-text on --surface-hover', C['--help-text'], C['--surface-hover'], 4.5);
+add('--help-border on --help-bg', C['--help-border'], C['--help-bg'], 3);
+add('--help-border on --surface-hover', C['--help-border'], C['--surface-hover'], 3);
+for (const surface of LIGHT_SURFACES) {
+  add('--help-text on ' + surface, C['--help-text'], C[surface], 4.5);
+  add('--help-border on ' + surface, C['--help-border'], C[surface], 3);
+}
+
 // Danger.
 add('--danger on --danger-bg', C['--danger'], C['--danger-bg'], 4.5);
 add('--danger on --surface', C['--danger'], C['--surface'], 4.5);

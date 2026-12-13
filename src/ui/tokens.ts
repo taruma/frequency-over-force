@@ -68,6 +68,8 @@ export const UI_TOKENS = {
     stageTooltipAnchor: `pointer-events-none absolute left-0 top-0 z-10 w-max ${SIZE.copyMax}`,
     /** The hover tooltip's body: its text is written imperatively, its entrance is a keyframe. */
     stageTooltip: `rounded-lg border border-border-main bg-surface/95 px-2 py-1 shadow-overlay ${MOTION.enterTooltip}`,
+    /** The hairline between two categories of header controls; it divides, it never identifies. */
+    headerDivider: 'h-5 w-px shrink-0 bg-border-main',
     popoverSection: 'px-1.5 py-1.5',
     popoverLabel: 'px-1 text-mini font-black uppercase tracking-label text-text-faint',
     panel: 'flex min-h-0 min-w-0 flex-col bg-surface text-text-main',
@@ -97,6 +99,19 @@ export const UI_TOKENS = {
     switchTrack: `relative h-4 w-7 shrink-0 rounded-full ${MOTION.colors}`,
     switchThumb: `absolute left-0 top-0.5 h-3 w-3 rounded-full bg-surface shadow-raised ${MOTION.thumb}`,
     iconPillActive: `inline-flex items-center justify-center ${SIZE.controlPill} bg-surface-muted text-text-main rounded-xl ${MOTION.press} active:scale-95 border border-border-control inset-shadow-pressed cursor-pointer shrink-0`,
+    /**
+     * The header's window toggles: neutral, and pressed while that window is on screen.
+     * A toggle that cannot act stays focusable and says why in its tooltip, so
+     * `aria-disabled` carries the state instead of `disabled`.
+     */
+    windowToggle: `inline-flex items-center justify-center ${SIZE.controlPill} rounded-xl border border-border-control bg-surface text-text-muted hover:bg-surface-subtle hover:text-text-main ${MOTION.press} active:scale-95 shadow-raised cursor-pointer shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50`,
+    windowToggleActive: `inline-flex items-center justify-center ${SIZE.controlPill} rounded-xl border border-border-control bg-surface-muted text-text-main inset-shadow-pressed ${MOTION.press} cursor-pointer shrink-0 aria-disabled:cursor-not-allowed aria-disabled:opacity-50`,
+    /** The header's help trigger: a tinted circle, so it never reads as the options button. */
+    helpPill: `inline-flex items-center justify-center ${SIZE.controlPill} rounded-full border border-help-border bg-help-bg text-help-text hover:bg-surface-hover ${MOTION.press} active:scale-95 shadow-raised cursor-pointer shrink-0`,
+    helpPillActive: `inline-flex items-center justify-center ${SIZE.controlPill} rounded-full border border-help-border bg-surface-hover text-help-text inset-shadow-pressed ${MOTION.press} cursor-pointer shrink-0`,
+    /** The header's options trigger: the bar's one filled control, so it reads as options at a glance. */
+    optionsPill: `inline-flex items-center justify-center ${SIZE.controlPill} rounded-xl border border-btn-primary-bg bg-btn-primary-bg text-btn-primary-text hover:bg-btn-primary-hover ${MOTION.press} active:scale-95 shadow-raised cursor-pointer shrink-0`,
+    optionsPillActive: `inline-flex items-center justify-center ${SIZE.controlPill} rounded-xl border border-btn-primary-bg bg-btn-primary-hover text-btn-primary-text inset-shadow-pressed ${MOTION.press} cursor-pointer shrink-0`,
     /** An icon pill that carries a label, such as the transport's speed trigger. */
     labeledPill: `inline-flex h-ctl-pill shrink-0 items-center justify-center gap-1 rounded-xl border border-border-control bg-surface px-2.5 font-mono text-xs font-medium text-text-muted hover:bg-surface-subtle hover:text-text-main ${MOTION.press} active:scale-95 shadow-raised cursor-pointer whitespace-nowrap`,
     labeledPillActive: `inline-flex h-ctl-pill shrink-0 items-center justify-center gap-1 rounded-xl border border-border-control bg-surface-muted px-2.5 font-mono text-xs font-medium text-text-main ${MOTION.press} active:scale-95 inset-shadow-pressed cursor-pointer whitespace-nowrap`,

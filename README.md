@@ -50,8 +50,10 @@ YouTube host underneath is never unmounted.
 - **One clock, two tiers.** A single `MediaClockDriver` feeds a 60fps imperative path and a
   ~10Hz React path, and the canvas drops to `frameloop="demand"` while paused — idle paused GPU
   work is zero.
-- **Help in the bar.** The `?` button beside Settings opens a modal that renders
-  [`docs/HELP.md`](docs/HELP.md) — the user-facing how-to, bundled at build time.
+- **Windows, help and options in the bar.** The right of the bar carries three separated groups:
+  toggles for the reference film and the stage-camera monitor, the tinted `?` that opens
+  [`docs/HELP.md`](docs/HELP.md) in a modal (bundled at build time), and the filled gear that
+  opens Settings.
 
 The full layout, pointer, camera, motion and colour rules are in
 [`docs/UI_PHILOSOPHY.md`](docs/UI_PHILOSOPHY.md).

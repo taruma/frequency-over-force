@@ -25,13 +25,21 @@ Every window has the same 32px title bar: its icon and name, whatever actions be
 
 - **Opacity** is one continuous range from 40 to 100 % in steps of 10, and its value is **shared**: moving it in any window moves every window at once. It fades whole windows, text included, so the diorama reads through them, and the choice is remembered across reloads.
 - **Reset** puts that window alone back at its default position and size.
-- **Hide** stops the window painting and taking input without unmounting it. It comes back from the header settings, from `Show all`, or with `V` for the film.
+- **Hide** stops the window painting and taking input without unmounting it. It comes back from the bar's window buttons, from the header settings, from `Show all`, or with `V` / `C`.
 - **Resize** works from all four corners: the dragged corner follows the pointer, the opposite corner stays anchored, and growth stops at the stage edge the anchored side is pinned to. The film window holds 16:9 and reads a corner drag from its horizontal travel; the Timeline stretches its lanes; the script window resizes in `Full script` too.
 - The reference film window carries no transport of its own — camera views and replay live with the play panel.
 
 ## 4. Header & settings
 
-The 48px bar has three zones: the title with its author credit and profile links on the left, the **view switch** in the middle (**Film & Diorama** / **Details**), and the controls on the right. Those controls are two icon pills — **Help** (`?`) and **Settings** — and the camera switch is not in the bar. A player-error chip appears beside the title only while there is an error.
+The 48px bar has three zones: the title with its author credit and profile links on the left, the **view switch** in the middle (**Film & Diorama** / **Details**), and the controls on the right. A player-error chip appears beside the title only while there is an error, and the camera switch is not in the bar.
+
+The right-hand controls are three categories. A vertical hairline (`--border-main`) divides one category from the next, with `12px` of air on either side of it, while the controls inside a category sit `6px` apart — the groups read as groups, not as one run of buttons.
+
+- **Windows** — two neutral icon pills that show or hide the **Reference film** (`V`) and the **Stage camera** (`C`). A pill is pressed while its window is on screen, so the bar always states what is showing. The stage-camera pill is inert in **Details**, where that window is never mounted, and both are inert while the whole HUD is hidden (`H`); an inert pill stays focusable and says why in its tooltip rather than going silently dead.
+- **Help** (`?`) — a tinted **circle** in the help accent, so it never reads as the options button.
+- **Settings** — the bar's one **filled** pill, so it reads as *options* at a glance.
+
+Each category has its own shape and fill: a stateful neutral pill, a tinted circle, a filled pill. Nothing in the bar depends on the icon alone to say which is which.
 
 The **help modal** renders [`docs/HELP.md`](HELP.md), the user-facing how-to, from a Markdown file bundled at build time, so it needs no network. It is a centred window over a scrim, portalled above the header and every HUD window: a press on the scrim or `Esc` closes it, `Tab` stays inside it, and while it is open the app's single-key shortcuts do not fire behind it. Nothing underneath unmounts, so the film host and the master clock carry on, and closing it hands the keyboard back exactly as a popover does.
 
@@ -88,6 +96,7 @@ One palette (`src/design/palette.ts`) is emitted into `src/design/tokens.generat
 
 - **Cue categories and script tokens share one colour language.** Each cue category maps onto a ScriptFlow phase or syntax token — `shot` → continuity, `action` → logic, `audio` → aesthetic, `dialogue` → the dialogue token, `environment` → opening — so a cue badge, its timeline bar and the matching script token are the same hue. A **resting** cue bar uses the category's outline tone and an **active** one its text tone, so the active set differs in tone as well as in position.
 - **Contrast floors** (`tests/contrast.test.ts`): every declared text-on-surface pair ≥ 4.5:1, and non-text UI that identifies a control, a state or a badge ≥ 3:1 — control borders, badge and token outlines, the danger border, source-match borders, the playhead, the focus ring and the 3D markers.
+- **The header's help accent is its own token.** `--help-bg` / `--help-text` / `--help-border` tint the `?` trigger and nothing else; they are not a phase or syntax token, so the help button never joins the cue colour language, and the contrast audit holds them to the same floors as every other declared pair.
 - **Structural hairlines are exempt by design.** `--border-main`, `--border-subtle` and `--tok-rail` divide surfaces and identify nothing.
 - **The stage reads no DOM.** The diorama backdrop (a slightly dimmed tone with a dot grid) is painted by the page behind the transparent canvas; the blueprint floor is a soft pool that dissolves into it. No image files are shipped — every textured surface is painted at runtime from fixed seeds.
 

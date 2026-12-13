@@ -211,7 +211,7 @@ export function HelpMenu() {
         onClick={openDialog}
         title="Help"
         aria-label="Help"
-        className={open ? UI_TOKENS.button.iconPillActive : UI_TOKENS.button.iconPill}
+        className={open ? UI_TOKENS.button.helpPillActive : UI_TOKENS.button.helpPill}
       >
         <HelpIcon className="h-4 w-4" />
       </button>

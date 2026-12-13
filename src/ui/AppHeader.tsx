@@ -1,6 +1,7 @@
 import type { MediaPlayerError } from '../media/mediaTypes';
 import { HelpMenu } from './HelpMenu';
-import { GlobeIcon, InstagramIcon, XIcon } from './icons';
+import { HUD_PANEL_LABELS, type HudPanelId } from './hudLayout';
+import { CameraIcon, FilmIcon, GlobeIcon, InstagramIcon, XIcon } from './icons';
 import { SettingsMenu, type SettingsMenuProps } from './SettingsMenu';
 import { UI_TOKENS } from './tokens';
 import {
@@ -42,10 +43,57 @@ const PROFILE_LINKS: ReadonlyArray<{
   },
 ];
 
+/** The two picture windows the bar shows or hides, with the key that does the same. */
+const WINDOW_TOGGLES: ReadonlyArray<{
+  id: Extract<HudPanelId, 'film' | 'stagecam'>;
+  label: string;
+  shortcut: string;
+  Icon: typeof FilmIcon;
+}> = [
+  { id: 'film', label: HUD_PANEL_LABELS.film, shortcut: 'V', Icon: FilmIcon },
+  { id: 'stagecam', label: HUD_PANEL_LABELS.stagecam, shortcut: 'C', Icon: CameraIcon },
+];
+
+interface WindowToggleProps {
+  label: string;
+  shortcut: string;
+  Icon: typeof FilmIcon;
+  /** True while that window is on screen. */
+  shown: boolean;
+  /** Why the toggle cannot act right now, or null when it can. */
+  blocked: string | null;
+  onToggle: () => void;
+}
+
+/**
+ * One window's button. A blocked toggle stays focusable and keeps its tooltip:
+ * `disabled` would drop both, and a control that silently does nothing is worse
+ * than one that says why.
+ */
+function WindowToggle({ label, shortcut, Icon, shown, blocked, onToggle }: WindowToggleProps) {
+  return (
+    <button
+      type="button"
+      aria-pressed={shown}
+      aria-disabled={blocked !== null}
+      onClick={() => {
+        if (blocked === null) onToggle();
+      }}
+      title={blocked === null ? `${label} (${shortcut})` : `${label} — ${blocked}`}
+      aria-label={label}
+      className={shown ? UI_TOKENS.button.windowToggleActive : UI_TOKENS.button.windowToggle}
+    >
+      <Icon className="h-4 w-4" />
+    </button>
+  );
+}
+
 /**
  * Application bar in three zones: the title with its author credit and profile
- * links on the left, the view switch in the middle, and the help and settings
- * buttons on the right. The camera view switch is not here: it belongs to the
+ * links on the left, the view switch in the middle, and the controls on the right.
+ * The right-hand controls are three categories divided by hairlines — the window
+ * toggles, then help, then options — so a glance tells a stateful toggle from the
+ * `?` and from the gear. The camera view switch is not here: it belongs to the
  * diorama's own controls, and the active shot now lives on the diorama itself.
  */
 export function AppHeader({ view, onSelectView, playerError, settings }: AppHeaderProps) {
@@ -111,8 +159,32 @@ export function AppHeader({ view, onSelectView, playerError, settings }: AppHead
         })}
       </div>
 
-      <div className="flex min-w-0 items-center justify-end gap-1.5">
+      <div className="flex min-w-0 items-center justify-end gap-3">
+        <div role="group" aria-label="Windows" className="flex shrink-0 items-center gap-1.5">
+          {WINDOW_TOGGLES.map(({ id, label, shortcut, Icon }) => {
+            // No window is on screen while the whole HUD is hidden, and the stage
+            // camera is only ever mounted in Film & Diorama.
+            const blocked = !settings.hudEnabled
+              ? 'the HUD is hidden, press H'
+              : id === 'stagecam' && view !== 'film-diorama'
+                ? 'it is a Film & Diorama window'
+                : null;
+            return (
+              <WindowToggle
+                key={id}
+                label={label}
+                shortcut={shortcut}
+                Icon={Icon}
+                shown={blocked === null && settings.visibility[id]}
+                blocked={blocked}
+                onToggle={() => settings.onTogglePanel(id)}
+              />
+            );
+          })}
+        </div>
+        <span aria-hidden="true" className={UI_TOKENS.layout.headerDivider} />
         <HelpMenu />
+        <span aria-hidden="true" className={UI_TOKENS.layout.headerDivider} />
         <SettingsMenu {...settings} />
       </div>
     </header>

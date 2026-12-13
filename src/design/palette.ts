@@ -52,6 +52,12 @@ export const SEMANTIC_COLORS = {
   '--danger-bg': '#fef3f2',
   '--danger-border': '#fb473c',
 
+  // Help — the header's `?` trigger only. It is deliberately not a phase or syntax
+  // token, so it never joins the cue colour language the timeline and script share.
+  '--help-bg': '#eef2ff',
+  '--help-text': '#3730a3',
+  '--help-border': '#4f46e5',
+
   // Macro-Block phase badges
   '--phase-intent-bg': '#fffbeb',
   '--phase-intent-text': '#b45309',
@@ -149,6 +155,9 @@ export const TAILWIND_COLOR_ALIASES = {
   '--color-danger': '--danger',
   '--color-danger-bg': '--danger-bg',
   '--color-danger-border': '--danger-border',
+  '--color-help-bg': '--help-bg',
+  '--color-help-text': '--help-text',
+  '--color-help-border': '--help-border',
 } as const;
 
 /**
