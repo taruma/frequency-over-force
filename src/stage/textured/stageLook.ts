@@ -1,6 +1,7 @@
 /**
- * Look selection for the 3D stage: the blueprint diorama (default) or the
- * procedurally textured lecture-hall set, and the same choice for the figures.
+ * Look selection for the 3D stage: the procedurally textured lecture-hall set
+ * (default) or the blueprint diorama, and the same choice for the figures,
+ * which default to the blueprint mannequins.
  *
  * Pure module: no React, DOM or three imports, so it is unit-testable in node.
  */
@@ -10,7 +11,7 @@ export type StageLook = 'blueprint' | 'textured';
 /** Looks in the order the header toggle cycles through them. */
 export const STAGE_LOOKS: readonly StageLook[] = ['blueprint', 'textured'];
 
-export const DEFAULT_STAGE_LOOK: StageLook = 'blueprint';
+export const DEFAULT_STAGE_LOOK: StageLook = 'textured';
 
 export const STAGE_LOOK_LABELS: Readonly<Record<StageLook, string>> = {
   blueprint: 'Blueprint',
@@ -28,7 +29,7 @@ export function isStageLook(value: unknown): value is StageLook {
   return value === 'blueprint' || value === 'textured';
 }
 
-/** Falls back to the blueprint look for anything unrecognised (e.g. stale storage). */
+/** Falls back to the default look for anything unrecognised (e.g. stale storage). */
 export function resolveStageLook(value: unknown): StageLook {
   return isStageLook(value) ? value : DEFAULT_STAGE_LOOK;
 }

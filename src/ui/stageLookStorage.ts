@@ -10,7 +10,7 @@ import {
 const STORAGE_KEY = 'fof-stage-look-v1';
 const FIGURE_STORAGE_KEY = 'fof-figure-look-v1';
 
-/** Restores the saved stage look, falling back to the blueprint diorama. */
+/** Restores the saved stage look, falling back to the textured hall. */
 export function loadStageLook(): StageLook {
   try {
     return resolveStageLook(window.localStorage.getItem(STORAGE_KEY));

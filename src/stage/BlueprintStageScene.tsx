@@ -24,6 +24,8 @@ import {
 import { BlueprintFloorGrid } from './BlueprintFloorGrid';
 import { DirectionalMannequin } from './DirectionalMannequin';
 import {
+  DEFAULT_FIGURE_LOOK,
+  DEFAULT_STAGE_LOOK,
   isTexturedFigureEntity,
   isTexturedPropEntity,
   type FigureLook,
@@ -58,8 +60,8 @@ export const BlueprintStageScene: React.FC<BlueprintStageSceneProps> = ({
   uiFrame,
   onSelectEntity,
   onFocusEntity,
-  look = 'blueprint',
-  figureLook = 'blueprint',
+  look = DEFAULT_STAGE_LOOK,
+  figureLook = DEFAULT_FIGURE_LOOK,
   interactive = true,
 }) => {
   const stageDisplay = DEFAULT_STAGE_DISPLAY_OPTIONS;

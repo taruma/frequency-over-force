@@ -152,7 +152,7 @@ export function ObservatoryApp() {
     saveObservatoryView(next);
   }, []);
 
-  // 3D stage look: blueprint diorama (default) or the procedurally textured set.
+  // 3D stage look: the procedurally textured set (default) or the blueprint diorama.
   const [stageLook, setStageLook] = useState<StageLook>(() => loadStageLook());
   const chooseStageLook = useCallback((look: StageLook) => {
     setStageLook(look);

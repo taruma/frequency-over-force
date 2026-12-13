@@ -63,7 +63,7 @@ export interface DioramaCanvasProps {
   focusRequest?: { entityId: string; seq: number } | null;
   /** Reset view: a new `seq` cuts the observer to the fixed front view. */
   resetRequest?: { seq: number } | null;
-  /** Blueprint diorama (default) or the procedurally textured lecture hall. */
+  /** The procedurally textured lecture hall (default) or the blueprint diorama. */
   look: StageLook;
   /** Blueprint mannequins (default) or the procedurally textured figures. */
   figureLook: FigureLook;

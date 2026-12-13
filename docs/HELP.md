@@ -60,7 +60,8 @@ The right-hand side of the bar is three groups, each divided by a vertical line:
 The gear in the top-right corner:
 
 - **HUD** — show or hide the whole HUD, and choose which windows are on screen.
-- **3D look** — Blueprint or Textured, for the stage and the figures separately.
+- **3D look** — Blueprint or Textured, for the stage and the figures separately. The stage starts
+  Textured and the figures Blueprint.
 - **Motion** — System, Full or Reduced.
 - **Reset HUD** — restores positions, window choice and opacity together.
 

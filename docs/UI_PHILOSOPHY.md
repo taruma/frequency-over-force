@@ -46,7 +46,7 @@ The **help modal** renders [`docs/HELP.md`](HELP.md), the user-facing how-to, fr
 The **Settings** popover is the single place for everything that is not a camera view:
 
 - **HUD** — show or hide the whole HUD (`H`) and choose which panels are displayed (the film is `V`). Panel choice is remembered across reloads.
-- **3D look** — **Stage**: the **Blueprint** diorama (flat mannequins over the metric floor grid) or the **Textured** look, a procedurally painted lecture hall. **Figures**: the same choice for the two characters, independently of the stage. Floor marks stay blueprint in every combination, both choices are remembered, and blocking, cameras and the clock are untouched.
+- **3D look** — **Stage**: the **Textured** look, a procedurally painted lecture hall, or the **Blueprint** diorama (flat mannequins over the metric floor grid). **Figures**: the same choice for the two characters, independently of the stage. **The stage opens Textured and the figures Blueprint**; a look the user has chosen is remembered and wins over that default. Floor marks stay blueprint in every combination, and blocking, cameras and the clock are untouched.
 - **Motion** — **System** (follow the OS `prefers-reduced-motion`), **Full** or **Reduced**.
 - **Footer** — the clock status (`youtube · playing`), active cue and Sub-State counts, and `Reset HUD`, which restores positions, panel choice and window opacity together.
 

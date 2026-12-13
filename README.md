@@ -46,7 +46,8 @@ YouTube host underneath is never unmounted.
 - **Three cameras, instant cuts.** Scripted Observer, Free Orbit and Stage Cam POV, plus
   `Reset view` — and the app opens in exactly the state Reset produces.
 - **Two 3D looks.** A blueprint diorama and a procedurally painted lecture hall, chosen
-  independently for the stage and for the figures. No image files are shipped.
+  independently for the stage and for the figures — the stage opens Textured, the figures
+  Blueprint. No image files are shipped.
 - **One clock, two tiers.** A single `MediaClockDriver` feeds a 60fps imperative path and a
   ~10Hz React path, and the canvas drops to `frameloop="demand"` while paused — idle paused GPU
   work is zero.

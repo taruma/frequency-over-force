@@ -25,12 +25,12 @@ import {
 import { loadScore } from './helpers/loadSources';
 
 describe('stage look selection', () => {
-  it('defaults to the blueprint diorama and ignores unknown values', () => {
-    expect(DEFAULT_STAGE_LOOK).toBe('blueprint');
-    expect(resolveStageLook(undefined)).toBe('blueprint');
-    expect(resolveStageLook(null)).toBe('blueprint');
-    expect(resolveStageLook('textured')).toBe('textured');
-    expect(resolveStageLook('nonsense')).toBe('blueprint');
+  it('defaults to the textured hall and ignores unknown values', () => {
+    expect(DEFAULT_STAGE_LOOK).toBe('textured');
+    expect(resolveStageLook(undefined)).toBe('textured');
+    expect(resolveStageLook(null)).toBe('textured');
+    expect(resolveStageLook('blueprint')).toBe('blueprint');
+    expect(resolveStageLook('nonsense')).toBe('textured');
   });
 
   it('recognises exactly the two looks', () => {
