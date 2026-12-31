@@ -1,63 +1,54 @@
-# Frequency Over Force — Interactive 3D Playback Observatory
+# Frequency Over Force — Playback Observatory
 
-A single-film, interactive 3D playback observatory for ***Frequency Over Force***
-(YouTube `9yeuOPMfxPY`, `68.5s`). Three perspectives run in lockstep on **one** clock:
+**Frequency Over Force** is a 68.5-second short film. This app lets you take it apart.
 
-- **The film** — a persistent YouTube DOM viewport that is never unmounted.
-- **The script & cues** — the Auteur Script `v0.4.0` reader plus a multi-track cue timeline.
-- **The 3D stage** — a stateless lecture-hall diorama with scripted, free-orbit and Stage Cam POV cameras.
+You watch the film, read the script it was made from, and explore a 3D model of the lecture
+hall where it was staged — three views of the same moment, all driven by one clock. Pause
+anywhere and the film turns into an inspection tool: click an actor, a cue or a line of
+dialogue, and every other layer jumps to it.
 
-Pausing is the point: the paused state becomes an inspection playground where the 3D stage,
-the cue timeline and the script all cross-link.
+It is built for this one film ([YouTube `9yeuOPMfxPY`](https://www.youtube.com/watch?v=9yeuOPMfxPY)),
+not as a general player or editor. The paused state is the point.
 
----
+## What you can do
 
-## Running it
+- **Watch three views at once.** The film, the script with its cue timeline, and the 3D stage
+  stay in sync — play, pause or scrub once and everything follows.
+- **Pause and inspect.** Click a figure on the stage, a cue on the timeline or a line in the
+  script, and the other layers highlight and jump to the same moment.
+- **Move frame by frame.** `[` and `]` step a single frame, the arrow keys seek a second, and
+  scrubbing is instant.
+- **Loop one moment.** Replay a single cue inside its own time window.
+- **Change the camera.** **Scripted Observer** glides along a scripted path through the hall,
+  **Free Orbit** lets you drag around it, and **Stage Cam POV** puts you inside the stage camera
+  the film's shots are framed with. Cuts are instant, and `R` resets the view.
+- **See through the stage camera.** A monitor window shows that camera's own view beside
+  whatever you are looking at.
+- **Switch the look.** A blueprint diorama or a painted lecture hall, chosen separately for the
+  stage and for the figures. The app opens with a textured stage and blueprint figures. No
+  image files are shipped — every surface is generated.
+- **Arrange the workspace.** Every panel is a window you can drag, resize and fade. Two layouts:
+  **Film & Diorama** (film, play panel and camera monitor over the stage) and **Details** (film,
+  script, inspector and timeline).
+- **Leave a frame open.** While paused and untouched the app renders nothing at all, so studying
+  a moment costs no battery.
+
+Under the hood the film is broken into 16 camera shots, 108 timed cues and 12 stage entities,
+all cross-linked once at build time — which is why clicking anything feels immediate.
+
+## Getting started
+
+You need Node 20.19+ or 22.12+, and a desktop browser with a mouse or trackpad — there is no
+phone or tablet layout.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
-npm run compile    # rebuild src/generated/fofDataset.json from data/source
-npm run typecheck  # tsc --noEmit  (npm run typecheck:build runs tsc -b)
-npm run lint       # oxlint
-npm test           # vitest run
-npm run build      # compile + typecheck + vite build
+npm run dev      # http://localhost:5173
 ```
 
-Append `?clock=procedural` to the URL to run on the procedural clock (offline / headless
-verification). The YouTube embed mounts only when the YouTube clock is used.
-
-Append `?playerError=<code>` (for example `?playerError=153`) to preview the HUD's player-error
-state without a live player failure: the film window shows the code and its explanation over the
-picture and the header carries a `player error <code>` chip. Both can be dismissed, and the
-YouTube host underneath is never unmounted.
-
-## What you get
-
-- **The diorama is the app.** The 3D stage fills the viewport under a 48px header; every other
-  surface is a draggable HUD window floating above it. Moving a window never resizes or
-  re-renders the canvas.
-- **Two views.** **Film & Diorama** (the default) pairs the film, a compact play panel and the
-  stage-camera monitor with the diorama. **Details** shows the full arrangement: film, script,
-  inspector and timeline.
-- **Pause-time inspection.** Click an entity, a cue or a Sub-State and the other layers
-  cross-link to it; loop a cue inside its window; frame-step with `[` / `]`; scrub with `0ms`
-  latency. The cue-free tail (`57.98s`–`68.5s`) has its own designed empty state.
-- **Three cameras, instant cuts.** Scripted Observer, Free Orbit and Stage Cam POV, plus
-  `Reset view` — and the app opens in exactly the state Reset produces.
-- **Two 3D looks.** A blueprint diorama and a procedurally painted lecture hall, chosen
-  independently for the stage and for the figures — the stage opens Textured, the figures
-  Blueprint. No image files are shipped.
-- **One clock, two tiers.** A single `MediaClockDriver` feeds a 60fps imperative path and a
-  ~10Hz React path, and the canvas drops to `frameloop="demand"` while paused — idle paused GPU
-  work is zero.
-- **Windows, help and options in the bar.** The right of the bar carries three separated groups:
-  toggles for the reference film and the stage-camera monitor, the tinted `?` that opens
-  [`docs/HELP.md`](docs/HELP.md) in a modal (bundled at build time), and the filled gear that
-  opens Settings.
-
-The full layout, pointer, camera, motion and colour rules are in
-[`docs/UI_PHILOSOPHY.md`](docs/UI_PHILOSOPHY.md).
+The film is a YouTube embed, so the first load needs a network connection. To explore the app
+without it — offline, or on a machine that cannot reach YouTube — add `?clock=procedural` to
+the URL and the app runs on its own clock.
 
 ## Keyboard shortcuts
 
@@ -73,52 +64,86 @@ The full layout, pointer, camera, motion and colour rules are in
 | `H` | Show / hide the HUD panels |
 | `Esc` | Clear the 3D selection (closes an open menu first) |
 
-All single-key shortcuts are ignored while typing in an `<input>`, `<textarea>`,
-`<select>` or contenteditable node, and when Ctrl/Alt/Meta is held.
+Single-key shortcuts are ignored while you are typing in a text field, and when Ctrl, Alt or
+Meta is held. The `?` button in the header opens the in-app guide
+([`docs/HELP.md`](docs/HELP.md)); the gear opens Settings.
+
+## Handy URL options
+
+| URL | What it does |
+| :-- | :-- |
+| `?clock=procedural` | Runs on the built-in clock with no YouTube embed — for offline and headless use. |
+| `?playerError=153` | Previews the player-error state for any YouTube error code, without a real failure. |
+
+## Checking the project
+
+```bash
+npm run compile    # rebuild the dataset and design tokens from data/source
+npm run typecheck  # tsc --noEmit  (npm run typecheck:build runs tsc -b)
+npm run lint       # oxlint
+npm test           # vitest run
+npm run build      # compile + typecheck + production build
+```
 
 ## Documentation
 
 | Document | Purpose |
 | :-- | :-- |
-| [`AGENTS.md`](AGENTS.md) | Engineering contract: scope, where code belongs, invariants, verification, doc sync map. |
+| [`docs/HELP.md`](docs/HELP.md) | The user-facing how-to the header's `?` button opens in a modal; bundled into the app. |
 | [`docs/SPEC.md`](docs/SPEC.md) | Problem space, sibling-repo reference map, cue-binding algorithm, verified data reality and open semantics. |
 | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Layering, directory map, master clock, two-tier frame engine, pure core, dataset pipeline, and the audits that hold each invariant. |
 | [`docs/UI_PHILOSOPHY.md`](docs/UI_PHILOSOPHY.md) | Layout, window chrome, stage pointer contract, camera views, play panel, motion language, colour and contrast policy. |
 | [`docs/GLOSSARY.md`](docs/GLOSSARY.md) | Vocabulary: Auteur Script `v0.4.0`, StageFlow score, SceneFlow cues, runtime and interface terms. |
-| [`docs/HELP.md`](docs/HELP.md) | The user-facing how-to the header's `?` button opens in a modal; bundled into the app. |
 | [`docs/BUILD_HISTORY.md`](docs/BUILD_HISTORY.md) | Condensed record of the 13 completed phases: what shipped and what was measured. |
+| [`AGENTS.md`](AGENTS.md) | Engineering contract: scope, where code belongs, invariants, verification, doc sync map. |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release notes, starting with `v0.1.0`. |
+| [`docs/release_notes/`](docs/release_notes) | Per-release notes, published with each GitHub release. |
 
-## Relationship to the sibling repositories
+## Deploying
 
-The three reference repos were inspected **read-only** (`git status` clean in all three).
+The production build is fully static: `npm run build` emits `dist/` containing one HTML file,
+one stylesheet and one JavaScript chunk — no server runtime and no image assets. Any static
+host can serve it.
 
-| Repo | What was taken | What was skipped |
-| :-- | :-- | :-- |
-| **StageFlow** (`stageplay`) | `src/core` 18-module closure (score parser, frame engine, entity/camera/DoF evaluators, `schema/scoreSchemaTypes`) ported verbatim; `src/stage` components adapted and trimmed | YAML editor, IndexedDB persistence, exporters, score catalog/history, GLB skins, labels/LOD, minimap, camera presets, DoF bokeh, rig mount/tether |
-| **SceneFlow** (`Screenplay-Sync`) | cue semantics (inclusive windows, per-type lead/lag settings) re-implemented in `src/core/cues` | raw cue/script modals, cue editor, alignment tooling, legacy `[[STAGING]]` parser |
-| **ScriptFlow** (`ScriptFlow`) | `types.ts` + `parser.ts` ported verbatim | undo/redo, serializer/patch engine, linter, AI services, script library |
+Vercel detects Vite and builds with `vite build` into `dist`, which works as-is: the compiled
+dataset (`src/generated/fofDataset.json`) and the generated design tokens
+(`src/design/tokens.generated.css`) are committed. To run the full compile + typecheck gate on
+every deploy instead, set the build command to `npm run build`.
+
+The observatory needs a real origin for the YouTube IFrame Player API — the driver passes
+`window.location.origin` to the player — so `http://localhost:5173` and an `https://`
+deployment both work, while opening `dist/index.html` straight from `file://` does not.
 
 ## Known limitations
 
-- **YouTube playback is unverified in the in-app browser.** The embed mounts, reports ready and
-  persists across every layout and camera-mode change, but the video does not start there — even
-  with a direct click inside the iframe. Re-check in a normal desktop browser.
-- **Silent stalls are not surfaced.** Only real player error events reach the HUD. If the player
-  accepts a play command, buffers and then drops back to unstarted without an error code (what the
-  in-app browser does), the HUD still reads `paused` and shows nothing.
-- The stage layer is deliberately trimmed: no entity labels, trails, DoF bokeh, camera presets or
-  rig mount/tether. All entities are always visible.
-- **One theme only.** The palette is a single refreshed light theme; the `warm` and `dark`
-  diorama branches exist in `src/stage/dioramaTheme.ts` but are never selected, and there is no
-  theme switcher.
-- **Structural hairlines sit below the 3:1 non-text bar on purpose.** `--border-main`,
-  `--border-subtle` and `--tok-rail` divide surfaces and never identify a control, a state or a
-  badge; only the identifying borders are held to 3:1 by `tests/contrast.test.ts`.
-- **The inactive source-match highlight is a dotted underline, not a box.** `.auteur-source-match`
-  is declared in `src/index.css` but no element carries it; an inactive match paints
-  `text-decoration` with `--source-match-border` instead.
-- Desktop only: there is no mobile or tablet layout, only a notice with a placeholder link.
-- The SceneFlow lead/lag decision (`docs/SPEC.md` §5.3 item 4) is still open: the dataset stores raw
-  `startTime`/`endTime` **plus** the verbatim `settings` block, and nothing applies offsets yet.
-- The film is `68.5s` while YouTube reports a `69s` container; seeks clamp to `68.5` and playback
-  pauses at the score ceiling.
+- **The film is a YouTube embed.** During development the embed mounted and reported ready but
+  the video never started in the in-app browser — check it in a normal desktop browser. If the
+  player stalls without reporting an error, the interface keeps showing `paused` and says
+  nothing.
+- **Desktop only.** Phones and tablets get a notice with a link to the page you are on, not a
+  layout.
+- **One theme.** The palette is a single light theme; the `warm` and `dark` diorama variants
+  exist in `src/stage/dioramaTheme.ts` but are never used, and there is no switcher.
+- **The stage is deliberately trimmed.** No labels on entities, no motion trails, no
+  depth-of-field blur and no saved camera presets; every entity is always visible.
+- **Cue offsets are not applied yet.** The source data ships per-type lead/lag settings that
+  nothing uses; the timeline shows raw cue times (`docs/SPEC.md` §5.3 item 4).
+- **The film runs 68.5s, YouTube reports 69s.** Seeks clamp to `68.5s` and playback stops at the
+  end of the score.
+
+## Implementation notes
+
+- Structural hairlines (`--border-main`, `--border-subtle`, `--tok-rail`) sit below the 3:1
+  non-text contrast bar on purpose: they divide surfaces and never identify a control, a state
+  or a badge. Only identifying borders are held to 3:1, by `tests/contrast.test.ts`.
+- `.auteur-source-match` is declared in `src/index.css` but no element carries it; an inactive
+  source match paints a dotted underline with `--source-match-border` instead.
+
+## License and credits
+
+Released under the [MIT licence](LICENSE). This app builds on three earlier projects by the same
+author — StageFlow, SceneFlow and ScriptFlow. What was taken from each, their copyright notices
+and the full permission text are in [`NOTICE.md`](NOTICE.md); the complete reference map is in
+[`docs/SPEC.md`](docs/SPEC.md) §2.
+
+Built with **MiniMax M4** (MiniMax Code).

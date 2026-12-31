@@ -104,7 +104,7 @@ One palette (`src/design/palette.ts`) is emitted into `src/design/tokens.generat
 
 - **Auto-hide:** while playing, the three text panels fade out after ~2.6s without pointer or key activity and return on any input or on pause. The film window stays visible so comparison continues.
 - **Persistence:** window positions, sizes, panel choice, opacity, view, camera look and motion preference live in `localStorage`; `Reset HUD` restores the default arrangement.
-- **Desktop only:** on a narrow or touch viewport the app renders a notice with a copyable link instead of mounting the stage.
+- **Desktop only:** on a narrow or touch viewport the app renders a notice whose copyable link is the URL of the page the visitor is on, instead of mounting the stage. No deployment URL is hard-coded.
 - **Shortcuts** are ignored while typing in an `<input>`, `<textarea>`, `<select>` or contenteditable node, and when Ctrl/Alt/Meta is held. The full table is in the [`README`](../README.md#keyboard-shortcuts).
 
 Known limitations — unverified YouTube playback, one theme, trimmed stage layer — are listed in the [`README`](../README.md#known-limitations).

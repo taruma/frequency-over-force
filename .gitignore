@@ -5,3 +5,9 @@ dist
 coverage
 *.tsbuildinfo
 _dropbox/
+
+# Deployment and local environment
+.vercel
+.env
+.env.*
+!.env.example

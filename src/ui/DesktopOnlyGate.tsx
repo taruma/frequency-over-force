@@ -2,10 +2,18 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { UI_TOKENS } from './tokens';
 
 /**
- * Placeholder desktop link. Replace with the real deployed URL when the
- * observatory is published.
+ * Fallback for the rare case where no document URL is available (server
+ * rendering and tests). In a browser the notice links to the page the visitor is
+ * already on, so the desktop URL is correct on whatever host serves the app and
+ * no deployment URL is hard-coded.
  */
-const DESKTOP_LINK = 'https://example.com/frequency-over-force';
+const FALLBACK_LINK = 'https://example.com/frequency-over-force';
+
+/** The URL to open on a desktop browser: the current page, or the fallback. */
+function desktopLink(): string {
+  const href = typeof window === 'undefined' ? undefined : window.location?.href;
+  return typeof href === 'string' && href.length > 0 ? href : FALLBACK_LINK;
+}
 
 const WIDE_QUERY = '(min-width: 1024px)';
 const TOUCH_QUERY = '(pointer: coarse) and (max-width: 1366px)';
@@ -69,11 +77,12 @@ async function copyText(value: string): Promise<boolean> {
 export function DesktopOnlyGate({ children }: { children: ReactNode }) {
   const isDesktop = useIsDesktopViewport();
   const [copied, setCopied] = useState(false);
+  const link = desktopLink();
 
   if (isDesktop) return <>{children}</>;
 
   const handleCopy = async () => {
-    const ok = await copyText(DESKTOP_LINK);
+    const ok = await copyText(link);
     setCopied(ok);
     if (ok) window.setTimeout(() => setCopied(false), 2000);
   };
@@ -97,7 +106,7 @@ export function DesktopOnlyGate({ children }: { children: ReactNode }) {
 
         <div className="mt-5 rounded-xl border border-border-main bg-surface-subtle px-3 py-2">
           <span className="block break-all font-mono text-normal text-text-body">
-            {DESKTOP_LINK}
+            {link}
           </span>
         </div>
 
@@ -108,10 +117,6 @@ export function DesktopOnlyGate({ children }: { children: ReactNode }) {
         >
           {copied ? 'Copied' : 'Copy link'}
         </button>
-
-        <p className="mt-4 text-normal text-text-faint">
-          Placeholder link — replace it with the deployed URL.
-        </p>
       </div>
     </div>
   );
